@@ -1,0 +1,59 @@
+name: Welcome & Label Christmas Gifts
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  label-and-welcome:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate gift payload, add tree-gift label, and reply
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            if (!issue || !issue.body) return;
+
+            const START = '<!-- CHRISTMAS_GIFT_JSON:';
+            const END = ':CHRISTMAS_GIFT_JSON -->';
+            const s = issue.body.indexOf(START);
+            const e = issue.body.indexOf(END);
+            const hasPayload = s !== -1 && e !== -1 && e > s;
+            const hasLabel = (issue.labels || []).some((l) => l.name === 'tree-gift');
+
+            if (!hasPayload && !hasLabel) return;
+
+            if (!hasLabel) {
+              try {
+                await github.rest.issues.addLabels({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  labels: ['tree-gift'],
+                });
+              } catch (err) {
+                core.warning(`Could not add label: ${err.message}`);
+              }
+            }
+
+            let giftId = `gh-issue-${issue.number}`;
+            let sender = issue.user?.login || '朋友';
+            if (hasPayload) {
+              try {
+                const parsed = JSON.parse(issue.body.slice(s + START.length, e).trim());
+                if (parsed.id) giftId = String(parsed.id);
+                if (parsed.sender) sender = String(parsed.sender);
+              } catch {}
+            }
+
+            const siteUrl = `https://${context.repo.owner}.github.io/${context.repo.repo}/?gift=${encodeURIComponent(giftId)}`;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: `🎄 谢谢你，**${sender}**！你的圣诞礼物与祝福已经永久点亮在公开圣诞树上啦！\n\n👉 [点击直达你在圣诞树上的专属礼物](${siteUrl}) ✨`,
+            });

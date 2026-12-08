@@ -1,0 +1,1241 @@
+:root {
+  --ink-bg: #030814;
+  --vellum: rgba(6, 13, 26, 0.74);
+  --vellum-deep: rgba(5, 11, 22, 0.86);
+  --hairline: rgba(226, 238, 255, 0.16);
+  --hairline-strong: rgba(235, 244, 255, 0.36);
+  --hairline-faint: rgba(226, 238, 255, 0.08);
+  --ivory: #f4f7fc;
+  --ivory-soft: rgba(238, 244, 255, 0.8);
+  --mist: rgba(196, 214, 238, 0.58);
+  --mist-faint: rgba(190, 210, 236, 0.36);
+  --font-serif: 'Noto Serif SC', 'Cormorant Garamond', Georgia, serif;
+  --font-en: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink-bg);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+.gallery-root {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.canvas-viewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.canvas-viewport canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+  touch-action: none;
+}
+
+/* ==================== WHISPER-QUIET MUSEUM PRINT FRAME ==================== */
+.gallery-frame {
+  position: fixed;
+  inset: 18px;
+  z-index: 12;
+  pointer-events: none;
+  border: 1px solid rgba(226, 238, 255, 0.08);
+}
+
+.frame-tick {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: rgba(232, 242, 255, 0.28);
+  border-style: solid;
+  border-width: 0;
+}
+
+.frame-tick.tl { top: -1px; left: -1px; border-top-width: 1px; border-left-width: 1px; }
+.frame-tick.tr { top: -1px; right: -1px; border-top-width: 1px; border-right-width: 1px; }
+.frame-tick.bl { bottom: -1px; left: -1px; border-bottom-width: 1px; border-left-width: 1px; }
+.frame-tick.br { bottom: -1px; right: -1px; border-bottom-width: 1px; border-right-width: 1px; }
+
+/* Tiny museum plate colophon in top-left (zero loud banner, zero pills!) */
+.gallery-colophon {
+  position: fixed;
+  top: 32px;
+  left: 36px;
+  z-index: 15;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-en);
+  font-size: 10.5px;
+  letter-spacing: 0.36em;
+  color: rgba(242, 247, 255, 0.68);
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.9), 0 0 22px rgba(2, 6, 16, 0.72);
+}
+
+.gallery-colophon i {
+  display: block;
+  width: 16px;
+  height: 1px;
+  background: rgba(235, 242, 255, 0.28);
+}
+
+/* Symmetrical quiet share glyph in bottom-left */
+.corner-glyph-btn {
+  position: fixed;
+  bottom: 30px;
+  left: 34px;
+  z-index: 25;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(232, 242, 255, 0.54);
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.corner-glyph-btn:hover {
+  color: #ffffff;
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 10px rgba(205, 232, 255, 0.55));
+}
+
+/* ==================== UNIFIED ENGRAVED GLYPH RAIL (ZERO CAPSULES!) ==================== */
+.gallery-rail {
+  position: fixed;
+  right: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.rail-thread {
+  width: 1px;
+  height: 22px;
+  background: linear-gradient(180deg, rgba(226, 240, 255, 0.04), rgba(226, 240, 255, 0.26), rgba(226, 240, 255, 0.04));
+}
+
+.rail-thread.short {
+  height: 14px;
+}
+
+.rail-glyph {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(234, 243, 255, 0.66);
+  transition: color 0.26s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), filter 0.26s ease;
+}
+
+.rail-glyph:hover,
+.rail-glyph.active {
+  color: #ffffff;
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 12px rgba(210, 234, 255, 0.62));
+}
+
+/* Featured top glyph ("赠礼") framed solely by a whisper-thin engraved rotated diamond */
+.rail-glyph.featured {
+  width: 44px;
+  height: 44px;
+  color: rgba(246, 250, 255, 0.92);
+  margin-bottom: 4px;
+}
+
+.diamond-frame {
+  position: absolute;
+  inset: 5px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(232, 244, 255, 0.32);
+  transition: border-color 0.28s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease;
+  pointer-events: none;
+}
+
+.rail-glyph.featured:hover .diamond-frame {
+  border-color: rgba(255, 255, 255, 0.72);
+  background: rgba(215, 236, 255, 0.08);
+  transform: rotate(135deg);
+}
+
+/* Quiet tiny serif numeral beside archive glyph */
+.glyph-num {
+  position: absolute;
+  bottom: 2px;
+  right: 1px;
+  font-family: var(--font-en);
+  font-style: normal;
+  font-size: 10px;
+  line-height: 1;
+  color: rgba(235, 244, 255, 0.75);
+  pointer-events: none;
+}
+
+/* Whisper bare-text hover hint (NO dark box, NO pill!) */
+.glyph-whisper {
+  position: absolute;
+  right: calc(100% + 14px);
+  top: 50%;
+  transform: translate(4px, -50%);
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  letter-spacing: 0.22em;
+  color: rgba(244, 248, 255, 0.9);
+  text-shadow: 0 2px 14px rgba(2, 8, 22, 0.9);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.glyph-whisper.right {
+  right: auto;
+  left: calc(100% + 12px);
+  transform: translate(-4px, -50%);
+}
+
+.rail-glyph:hover .glyph-whisper,
+.corner-glyph-btn:hover .glyph-whisper {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* Floating pure pigment orbs for switching night atmosphere (NO dropdown box!) */
+.rail-theme-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pigment-fan {
+  position: absolute;
+  right: calc(100% + 16px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  animation: fadeIn 0.2s ease;
+}
+
+.pigment-orb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.65);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pigment-orb:hover {
+  transform: scale(1.26);
+}
+
+.pigment-orb.active {
+  transform: scale(1.32);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(232, 244, 255, 0.35), 0 0 16px rgba(220, 240, 255, 0.55);
+}
+
+/* Bare whisper status line along bottom margin */
+.gallery-whisper-status {
+  position: fixed;
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  pointer-events: none;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: rgba(240, 246, 255, 0.86);
+  text-shadow: 0 2px 18px rgba(2, 7, 20, 0.95);
+  animation: fadeIn 0.25s ease;
+  white-space: nowrap;
+}
+
+/* Bare whisper caption on 3D object hover (NO dark rectangle!) */
+.bare-hover-caption {
+  position: fixed;
+  z-index: 35;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-shadow: 0 2px 14px rgba(2, 8, 22, 0.95), 0 0 24px rgba(2, 8, 22, 0.85);
+  animation: fadeIn 0.16s ease;
+}
+
+.bare-hover-caption strong {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+}
+
+.bare-hover-caption span {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(222, 236, 255, 0.78);
+}
+
+/* ==================== ARCHITECTURAL FOLIO PANELS & CARDS ==================== */
+.folio-whisper-guide {
+  position: fixed;
+  bottom: 34px;
+  left: calc(50% - 185px);
+  transform: translateX(-50%);
+  z-index: 40;
+  pointer-events: none;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: rgba(246, 250, 255, 0.94);
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.98), 0 0 24px rgba(2, 6, 16, 0.92);
+  white-space: nowrap;
+}
+
+.folio-side-panel,
+.folio-archive-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 48;
+  width: min(372px, 100vw);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 26px 0;
+  background: var(--vellum);
+  border-left: 1px solid var(--hairline);
+  backdrop-filter: blur(36px) saturate(130%);
+  overflow-y: auto;
+  user-select: text;
+}
+
+.folio-side-panel {
+  animation: slideInRight 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.folio-archive-panel {
+  z-index: 55;
+  transform: translateX(100%);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.folio-archive-panel.open {
+  transform: translateX(0);
+}
+
+.folio-side-panel::-webkit-scrollbar,
+.archive-list::-webkit-scrollbar,
+.folio-card::-webkit-scrollbar {
+  width: 3px;
+}
+
+.folio-side-panel::-webkit-scrollbar-thumb,
+.archive-list::-webkit-scrollbar-thumb,
+.folio-card::-webkit-scrollbar-thumb {
+  background: rgba(226, 238, 255, 0.2);
+}
+
+.folio-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(2, 6, 15, 0.38);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.26s ease;
+}
+
+.folio-scrim.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.folio-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--hairline-faint);
+}
+
+.folio-head-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.folio-mini-emblem {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.folio-latin {
+  margin: 0 0 4px;
+  font-family: var(--font-en);
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  color: var(--mist);
+  text-transform: uppercase;
+}
+
+.folio-latin.center {
+  text-align: center;
+}
+
+.folio-heading {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--ivory);
+}
+
+.folio-close-icon {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mist);
+  transition: color 0.2s ease;
+}
+
+.folio-close-icon:hover {
+  color: #ffffff;
+}
+
+.folio-close-icon.abs {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+.archive-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Underlined architectural tabs (ZERO pill segments!) */
+.folio-tab-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--hairline-faint);
+  margin-bottom: 18px;
+}
+
+.folio-tab-bar.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.folio-tab-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  color: var(--mist);
+  transition: color 0.2s ease;
+}
+
+.folio-tab-item:hover {
+  color: var(--ivory-soft);
+}
+
+.folio-tab-item.active {
+  color: #ffffff;
+}
+
+.folio-tab-item.active::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: -1px;
+  height: 1px;
+  background: rgba(242, 248, 255, 0.85);
+}
+
+/* Form blocks inside right-leaf folio */
+.folio-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  flex: 1;
+  padding-bottom: 12px;
+}
+
+.folio-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.folio-label {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--mist);
+}
+
+.folio-label em {
+  font-style: normal;
+  color: var(--ivory-soft);
+}
+
+/* Ultra-fine 1px architectural range sliders with tiny diamond crystal thumb */
+.folio-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.folio-slider-line {
+  display: grid;
+  grid-template-columns: 32px 1fr 36px;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--mist);
+}
+
+.folio-slider-line em {
+  font-family: var(--font-en);
+  font-style: normal;
+  text-align: right;
+  font-size: 12px;
+  color: var(--ivory-soft);
+}
+
+.folio-slider-line input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1px;
+  background: rgba(226, 238, 255, 0.26);
+  outline: none;
+  cursor: pointer;
+}
+
+.folio-slider-line input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  background: #f4f8ff;
+  transform: rotate(45deg);
+  border: none;
+  box-shadow: 0 0 10px rgba(210, 234, 255, 0.7);
+}
+
+/* Unboxed fine-art artifact grid */
+.folio-artifact-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.folio-artifact-grid.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.folio-artifact-grid.cols-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.folio-artifact-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 4px;
+  border: 1px solid transparent;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.folio-artifact-btn:hover {
+  border-color: var(--hairline-faint);
+  background: rgba(226, 238, 255, 0.03);
+}
+
+.folio-artifact-btn.selected {
+  border-color: var(--hairline-strong);
+  background: rgba(226, 238, 255, 0.06);
+}
+
+.folio-artifact-btn span {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--ivory-soft);
+  text-align: center;
+}
+
+/* Pigment dots */
+.folio-swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.folio-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.folio-dot:hover {
+  transform: scale(1.16);
+}
+
+.folio-dot.selected {
+  transform: scale(1.22);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(232, 244, 255, 0.25);
+}
+
+/* Underlined stationery ink inputs (ZERO dark form boxes!) */
+.folio-ink-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.folio-ink-input,
+.folio-ink-textarea {
+  width: 100%;
+  padding: 8px 2px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  color: var(--ivory);
+  outline: none;
+  transition: border-color 0.22s ease;
+}
+
+.folio-ink-input.center {
+  text-align: center;
+}
+
+.folio-ink-input::placeholder,
+.folio-ink-textarea::placeholder {
+  color: var(--mist-faint);
+}
+
+.folio-ink-input:focus,
+.folio-ink-textarea:focus {
+  border-bottom-color: rgba(244, 249, 255, 0.72);
+}
+
+.folio-ink-textarea {
+  resize: vertical;
+  min-height: 70px;
+  line-height: 1.75;
+}
+
+/* Quiet unboxed seal words */
+.folio-seal-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.folio-seal-word {
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--mist-faint);
+  padding-bottom: 2px;
+  border-bottom: 1px solid transparent;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.folio-seal-word:hover {
+  color: var(--ivory-soft);
+}
+
+.folio-seal-word.selected {
+  color: #ffffff;
+  border-bottom-color: rgba(240, 246, 255, 0.65);
+}
+
+.folio-lock-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  color: var(--mist);
+  cursor: pointer;
+}
+
+.folio-lock-row input {
+  accent-color: #dceaff;
+}
+
+.folio-error {
+  margin: 0;
+  font-size: 11.5px;
+  color: #ff9eb0;
+}
+
+.folio-error.center {
+  text-align: center;
+  margin-top: 8px;
+}
+
+.folio-sticky-bar {
+  position: sticky;
+  bottom: 0;
+  margin: auto -26px 0;
+  padding: 18px 26px 22px;
+  background: linear-gradient(180deg, rgba(6, 13, 26, 0) 0%, rgba(6, 13, 26, 0.95) 38%, rgba(5, 11, 22, 0.99) 100%);
+}
+
+/* Architectural Engraved Plate Button (ZERO rounded pill!) */
+.folio-plate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 22px;
+  border-radius: 2px;
+  border: 1px solid var(--hairline-strong);
+  background: transparent;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 0.24em;
+  color: var(--ivory);
+  text-decoration: none;
+  transition: background 0.24s ease, border-color 0.24s ease, color 0.24s ease;
+}
+
+.folio-plate-btn.full {
+  width: 100%;
+}
+
+.folio-plate-btn.primary {
+  background: rgba(235, 244, 255, 0.1);
+  border-color: rgba(240, 247, 255, 0.54);
+}
+
+.folio-plate-btn:hover {
+  background: rgba(240, 247, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #ffffff;
+}
+
+/* ==================== CENTERED EXHIBITION LETTERPRESS CARDS ==================== */
+.folio-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(2, 6, 15, 0.36);
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.24s ease;
+}
+
+/* Unobstructed Gallery Letter Backdrop — lets the zoomed 3D ornament/gift stay crisp & alive beside the letter! */
+.letter-stage-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 36px 56px;
+  background: linear-gradient(90deg, rgba(2, 6, 15, 0) 0%, rgba(2, 6, 15, 0.22) 52%, rgba(2, 6, 15, 0.52) 100%);
+  animation: fadeIn 0.24s ease;
+}
+
+.letter-arch-svg {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  height: 36px;
+  margin: -6px auto 2px;
+}
+
+.wax-emblem {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(248, 240, 232, 0.9);
+  background: radial-gradient(circle at 35% 30%, #9c233a, #5c0f20);
+  border: 1px solid rgba(235, 224, 210, 0.28);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.letter-wax-stamp {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.letter-wax-stamp span {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid rgba(186, 62, 84, 0.55);
+  font-family: var(--font-serif);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgba(242, 182, 194, 0.88);
+}
+
+.folio-card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  max-height: min(88dvh, 780px);
+  overflow-y: auto;
+  padding: 38px 38px 30px;
+  border-radius: 2px;
+  background: var(--vellum-deep);
+  border: 1px solid rgba(232, 242, 255, 0.24);
+  backdrop-filter: blur(36px);
+  box-shadow: 0 32px 80px rgba(1, 5, 16, 0.72);
+  user-select: text;
+  animation: gentleRise 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Museum double hairline inset border */
+.folio-card::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(232, 242, 255, 0.08);
+  pointer-events: none;
+}
+
+.letter-medallion {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0 12px;
+}
+
+.letter-medallion.compact {
+  margin: 0 0 10px;
+}
+
+.letter-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--ivory);
+}
+
+.letter-colophon {
+  margin: 8px 0 0;
+  text-align: center;
+  font-family: var(--font-en);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: var(--mist);
+}
+
+.letter-colophon span {
+  margin: 0 6px;
+}
+
+.folio-hairline-divider {
+  width: 100%;
+  height: 1px;
+  margin: 22px 0;
+  background: linear-gradient(90deg, rgba(226, 238, 255, 0), rgba(226, 238, 255, 0.22), rgba(226, 238, 255, 0));
+}
+
+.letter-prose-wrap {
+  padding: 2px 4px;
+}
+
+.letter-prose {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.95;
+  letter-spacing: 0.04em;
+  color: rgba(245, 248, 255, 0.92);
+  white-space: pre-wrap;
+}
+
+.letter-keepsake-note {
+  margin: 18px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--mist);
+}
+
+.letter-locked {
+  text-align: center;
+  padding: 12px 0;
+}
+
+.locked-glyph {
+  color: var(--mist);
+  margin-bottom: 10px;
+}
+
+.locked-line {
+  margin: 0 0 18px;
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+  color: var(--ivory-soft);
+}
+
+.unlock-inline-form {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 260px;
+  margin: 0 auto;
+}
+
+/* Minimal hairline action strip */
+.folio-action-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.folio-action-strip.mt {
+  margin-top: 22px;
+}
+
+.strip-sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(226, 238, 255, 0.2);
+}
+
+.folio-text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  color: var(--mist);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.folio-text-action:hover,
+.folio-text-action.active,
+.folio-text-action.emphasis {
+  color: #ffffff;
+}
+
+.folio-text-action.center-mt {
+  margin: 10px auto 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* Publish Folio */
+.publish-folio {
+  max-width: 470px;
+}
+
+.publish-sub {
+  margin: 8px 0 22px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--mist);
+}
+
+.publish-folio-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.publish-folio-row p {
+  margin: 6px 0 14px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--mist);
+}
+
+/* Archive Folio List */
+.archive-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.archive-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 15px 4px;
+  text-align: left;
+  border-bottom: 1px solid var(--hairline-faint);
+  transition: background 0.18s ease, padding-left 0.18s ease;
+}
+
+.archive-item:hover {
+  background: rgba(226, 238, 255, 0.04);
+  padding-left: 8px;
+}
+
+.archive-thumb {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.archive-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.archive-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.archive-meta strong {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ivory);
+}
+
+.archive-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--mist-faint);
+}
+
+.archive-item-title {
+  margin: 0 0 3px;
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  color: var(--ivory-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.archive-item-excerpt {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--mist);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.archive-foot {
+  padding: 16px 0 24px;
+  border-top: 1px solid var(--hairline-faint);
+}
+
+/* Polaroid Print Folio */
+.polaroid-folio {
+  max-width: 440px;
+}
+
+.polaroid-stage {
+  margin: 18px 0 16px;
+  display: flex;
+  justify-content: center;
+}
+
+.polaroid-print {
+  width: 100%;
+  max-width: 280px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+}
+
+.polaroid-loading {
+  height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mist);
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+}
+
+/* ==================== ANIMATIONS ==================== */
+.spin {
+  animation: spinAnim 0.9s linear infinite;
+}
+
+@keyframes spinAnim {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gentleRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ==================== MOBILE RESPONSIVE ==================== */
+@media (max-width: 768px) {
+  .gallery-frame {
+    inset: 10px;
+  }
+
+  .gallery-colophon {
+    top: 20px;
+    left: 20px;
+    font-size: 9.5px;
+  }
+
+  .gallery-rail {
+    right: 18px;
+    gap: 11px;
+  }
+
+  .corner-glyph-btn {
+    bottom: 18px;
+    left: 18px;
+  }
+
+  .folio-side-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    max-height: 58dvh;
+    border-left: none;
+    border-top: 1px solid var(--hairline);
+    padding: 20px 20px 0;
+  }
+
+  .folio-sticky-bar {
+    margin: auto -20px 0;
+    padding: 14px 20px 20px;
+  }
+
+  .folio-whisper-guide {
+    left: 50%;
+    top: 22px;
+    bottom: auto;
+  }
+
+  .folio-card {
+    padding: 28px 22px 24px;
+  }
+
+  .letter-stage-backdrop {
+    justify-content: center;
+    padding: 16px;
+    background: rgba(2, 6, 15, 0.48);
+  }
+}
