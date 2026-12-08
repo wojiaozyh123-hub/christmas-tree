@@ -107,33 +107,43 @@ function createBotanicalPineTextures(maxAnisotropy: number): {
     target.quadraticCurveTo(mx, my, ex, ey);
     target.stroke();
 
+    // Tapered fine sharp coniferous needle tip
+    const tx = ex + Math.cos(angle) * (len * 0.12);
+    const ty = ey + Math.sin(angle) * (len * 0.12);
+    target.strokeStyle = tipColor;
+    target.lineWidth = Math.max(0.7, width * 0.45);
+    target.beginPath();
+    target.moveTo(ex, ey);
+    target.lineTo(tx, ty);
+    target.stroke();
+
     if (drawVein) {
-      target.strokeStyle = 'rgba(195, 238, 214, 0.34)';
-      target.lineWidth = Math.max(0.8, width * 0.28);
+      target.strokeStyle = 'rgba(176, 224, 204, 0.22)';
+      target.lineWidth = Math.max(0.6, width * 0.24);
       target.beginPath();
-      target.moveTo(bx + Math.cos(angle) * len * 0.22, by + Math.sin(angle) * len * 0.22);
+      target.moveTo(bx + Math.cos(angle) * len * 0.2, by + Math.sin(angle) * len * 0.2);
       target.lineTo(ex, ey);
       target.stroke();
     }
   };
 
-  // Pass 1: Deep shaded interior needles
+  // Pass 1: Deep obsidian-spruce shaded interior needles
   for (const s of shoots) {
-    for (let i = 0; i < s.needleCount; i++) {
-      const t = 0.05 + (i / s.needleCount) * 0.94;
+    for (let i = 0; i < Math.floor(s.needleCount * 1.18); i++) {
+      const t = 0.04 + (i / Math.floor(s.needleCount * 1.18)) * 0.95;
       const { x, y, ang } = evalQuad(s, t);
       const side = i % 2 === 0 ? 1 : -1;
       const taper = 1 - t * 0.36;
-      const spread = (0.58 + rand() * 0.52) * side;
-      const nLen = s.needleLen * taper * (0.78 + rand() * 0.44);
-      const nW = (3.8 + rand() * 2.2) * (0.7 + 0.3 * taper);
-      const jitter = (rand() - 0.5) * 6;
-      drawNeedle(ctx, x + jitter, y + jitter, ang + spread, nLen, nW, '#061a10', '#103b25');
-      drawNeedle(bctx, x + jitter, y + jitter, ang + spread, nLen, nW, '#383838', '#686868');
+      const spread = (0.56 + rand() * 0.56) * side;
+      const nLen = s.needleLen * taper * (0.76 + rand() * 0.44);
+      const nW = (2.4 + rand() * 1.5) * (0.72 + 0.28 * taper);
+      const jitter = (rand() - 0.5) * 5;
+      drawNeedle(ctx, x + jitter, y + jitter, ang + spread, nLen, nW, '#020b06', '#082315');
+      drawNeedle(bctx, x + jitter, y + jitter, ang + spread, nLen, nW, '#222222', '#5a5a5a');
     }
   }
 
-  // Pass 2: Woody reddish-brown spruce bark twigs
+  // Pass 2: Woody dark-chestnut spruce bark twigs
   for (const s of shoots) {
     const steps = 22;
     for (let i = 0; i < steps; i++) {
@@ -141,16 +151,16 @@ function createBotanicalPineTextures(maxAnisotropy: number): {
       const t1 = (i + 1) / steps;
       const p0 = evalQuad(s, t0);
       const p1 = evalQuad(s, t1);
-      ctx.strokeStyle = i % 2 === 0 ? '#492b18' : '#5c3821';
-      ctx.lineWidth = Math.max(1.8, s.thickness * (1 - t0 * 0.72));
+      ctx.strokeStyle = i % 2 === 0 ? '#321c10' : '#452817';
+      ctx.lineWidth = Math.max(1.5, s.thickness * (1 - t0 * 0.74));
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(p0.x, p0.y);
       ctx.lineTo(p1.x, p1.y);
       ctx.stroke();
 
-      bctx.strokeStyle = '#9c9c9c';
-      bctx.lineWidth = Math.max(1.8, s.thickness * (1 - t0 * 0.72));
+      bctx.strokeStyle = '#909090';
+      bctx.lineWidth = Math.max(1.5, s.thickness * (1 - t0 * 0.74));
       bctx.beginPath();
       bctx.moveTo(p0.x, p0.y);
       bctx.lineTo(p1.x, p1.y);
@@ -158,38 +168,38 @@ function createBotanicalPineTextures(maxAnisotropy: number): {
     }
   }
 
-  // Pass 3: Lush Nordmann emerald + subtle silvery Blue-Spruce needles
-  const midBases = ['#0e3823', '#12442c', '#154b34', '#134232'];
-  const midTips = ['#206943', '#29794e', '#32895b', '#226b55', '#2a775f'];
+  // Pass 3: Razor-fine lush Nordmann Fir + silvery glaucous Blue-Spruce needles (ZERO blobby plastic!)
+  const midBases = ['#062013', '#092a1a', '#0c3320', '#0a2d22'];
+  const midTips = ['#13442a', '#195234', '#215f3d', '#164c3d', '#1d5a47'];
   for (const s of shoots) {
-    for (let i = 0; i < Math.floor(s.needleCount * 1.25); i++) {
-      const t = 0.04 + rand() * 0.96;
+    for (let i = 0; i < Math.floor(s.needleCount * 1.48); i++) {
+      const t = 0.03 + rand() * 0.97;
       const { x, y, ang } = evalQuad(s, t);
       const side = rand() > 0.5 ? 1 : -1;
       const taper = 1 - t * 0.34;
-      const spread = (0.32 + rand() * 0.7) * side;
+      const spread = (0.3 + rand() * 0.72) * side;
       const nLen = s.needleLen * taper * (0.68 + rand() * 0.48);
-      const nW = (3.0 + rand() * 2.0) * (0.72 + 0.28 * taper);
+      const nW = (1.65 + rand() * 1.35) * (0.72 + 0.28 * taper);
       const baseC = midBases[Math.floor(rand() * midBases.length)];
       const tipC = midTips[Math.floor(rand() * midTips.length)];
-      const isHighlight = rand() < 0.44;
+      const isHighlight = rand() < 0.38;
       drawNeedle(ctx, x, y, ang + spread, nLen, nW, baseC, tipC, isHighlight);
-      drawNeedle(bctx, x, y, ang + spread, nLen, nW, '#787878', isHighlight ? '#ededed' : '#b8b8b8');
+      drawNeedle(bctx, x, y, ang + spread, nLen, nW, '#686868', isHighlight ? '#f5f5f5' : '#b2b2b2');
     }
 
-    // Fine bright-spruce terminal rosette needles at shoot tip
+    // Fine deep-spruce terminal rosette needles at shoot tip
     const tip = evalQuad(s, 1.0);
-    for (let k = 0; k < 16; k++) {
-      const fan = tip.ang + (k / 15 - 0.5) * 1.4;
+    for (let k = 0; k < 20; k++) {
+      const fan = tip.ang + (k / 19 - 0.5) * 1.48;
       drawNeedle(
         ctx,
         tip.x,
         tip.y,
         fan,
-        s.needleLen * (0.48 + rand() * 0.34),
-        3.2,
-        '#1d5e3c',
-        '#3d9666',
+        s.needleLen * (0.46 + rand() * 0.36),
+        2.1,
+        '#0f3b24',
+        '#286e48',
         true
       );
     }
@@ -488,20 +498,20 @@ export function buildPhotorealisticPineTree(
       dummy.scale.set(scaleX, baseScale * 0.9, scaleZ);
       dummy.updateMatrix();
 
-      const shade = 0.54 + frac * 0.46 + (rand() - 0.5) * 0.12;
+      const shade = 0.38 + frac * 0.62 + (rand() - 0.5) * 0.14;
       const tint = new THREE.Color().setRGB(
-        shade * (0.93 + rand() * 0.09),
-        shade * (1.04 + rand() * 0.08),
-        shade * (0.97 + rand() * 0.07)
+        shade * (0.86 + rand() * 0.1),
+        shade * (1.02 + rand() * 0.09),
+        shade * (0.94 + rand() * 0.08)
       );
 
       const tipCenter = new THREE.Vector3(0, 0, 0.58).applyMatrix4(dummy.matrix);
       const exposure = THREE.MathUtils.clamp(
-        (0.28 + frac * 0.72) * (0.68 + h * 0.35) * (0.78 + rand() * 0.38),
-        0.12,
+        (0.18 + frac * 0.82) * (0.58 + h * 0.42) * (0.72 + rand() * 0.44),
+        0.08,
         1.0
       );
-      const initialSnow = exposure * (0.28 + rand() * 0.26);
+      const initialSnow = exposure * (0.3 + rand() * 0.24);
 
       fronds.push({
         mat: dummy.matrix.clone(),
@@ -583,10 +593,10 @@ export function buildPhotorealisticPineTree(
 
     fronds.push({
       mat: dummy.matrix.clone(),
-      col: new THREE.Color().setRGB(0.46, 0.58, 0.5),
+      col: new THREE.Color().setRGB(0.22, 0.32, 0.27),
       center: new THREE.Vector3(0, 0, 0.45).applyMatrix4(dummy.matrix),
-      exposure: 0.14,
-      initialSnow: 0.04,
+      exposure: 0.08,
+      initialSnow: 0.01,
     });
   }
 
@@ -604,10 +614,10 @@ export function buildPhotorealisticPineTree(
     dummy.updateMatrix();
     fronds.push({
       mat: dummy.matrix.clone(),
-      col: new THREE.Color('#d8f0e2'),
+      col: new THREE.Color('#7ca892'),
       center: new THREE.Vector3(0, 0, 0.3).applyMatrix4(dummy.matrix),
-      exposure: 0.85,
-      initialSnow: 0.38,
+      exposure: 0.62,
+      initialSnow: 0.22,
     });
   }
 
@@ -729,16 +739,16 @@ export function buildPhotorealisticPineTree(
     uWarmHearth: { value: new THREE.Color(initialTheme.lightPrimary) },
   };
 
-  // PBR Pine Material with WebGL2 Alpha-To-Coverage MSAA + Dynamic Snow + Warm Subsurface Interior Glow!
+  // PBR Pine Material with WebGL2 Alpha-To-Coverage MSAA + Waxy Cuticle Sheen + Matte Crystalline Powder Snow + Deep Volumetric AO!
   const pineMat = new THREE.MeshStandardMaterial({
     map: lushMap,
     bumpMap,
-    bumpScale: 0.026,
-    alphaTest: 0.18,
+    bumpScale: 0.046,
+    alphaTest: 0.22,
     alphaToCoverage: true,
     side: THREE.DoubleSide,
-    roughness: 0.7,
-    metalness: 0.03,
+    roughness: 0.48,
+    metalness: 0.04,
   });
 
   pineMat.onBeforeCompile = (shader) => {
@@ -758,6 +768,8 @@ export function buildPhotorealisticPineTree(
         varying vec2 vFrondUv;
         varying float vUpFacing;
         varying float vInnerGlow;
+        varying float vCanopyAO;
+        varying vec3 vTreeLocalPos;
         uniform vec3 uShakeOrigin;
         uniform float uShakeTime;
         uniform float uShakeAmp;
@@ -772,7 +784,7 @@ export function buildPhotorealisticPineTree(
         vFrondUv = uv;
 
         // Physical snow-weight droop (shaken branches visibly lift back up!)
-        transformed.y -= aSnowCover * 0.068 * uv.y * uv.y;
+        transformed.y -= aSnowCover * 0.072 * uv.y * uv.y;
 
         #ifdef USE_INSTANCING
           vec3 instPos = (instanceMatrix * vec4(transformed, 1.0)).xyz;
@@ -783,11 +795,19 @@ export function buildPhotorealisticPineTree(
           vUpFacing = clamp(normal.y, 0.0, 1.0);
         #endif
 
-        // Cozy warm subsurface glow leaking outward from fairy lights tucked deep inside the needles!
-        float radialNorm = clamp(length(instPos.xz) / 2.2, 0.0, 1.0);
-        vInnerGlow = (1.0 - radialNorm * 0.72) * (0.55 + 0.45 * sin(instPos.y * 3.8 + instPos.x * 2.5 + uTime * 0.9));
+        vTreeLocalPos = instPos;
 
-        float breeze = sin(uTime * 1.45 + instPos.y * 2.1 + instPos.x * 1.7) * 0.012 * uv.y;
+        // Deep natural canopy ambient occlusion: interior near trunk is dark obsidian-spruce, outer boughs catch moonlight!
+        float hNorm = clamp((instPos.y - 1.24) / 5.32, 0.0, 1.0);
+        float expectedR = max(0.18, 2.16 * pow(1.0 - hNorm, 0.9));
+        float radialFrac = clamp(length(instPos.xz) / expectedR, 0.0, 1.15);
+        vCanopyAO = mix(0.34, 1.0, smoothstep(0.12, 0.92, radialFrac)) * (0.52 + 0.48 * smoothstep(0.0, 0.62, uv.y));
+
+        // Cozy warm incandescent fairy-light bounce ONLY deep inside the dark boughs (NEVER muddies outer tips beige!)
+        float innerPocket = (1.0 - smoothstep(0.35, 0.92, radialFrac)) * smoothstep(0.04, 0.85, hNorm);
+        vInnerGlow = innerPocket * (0.55 + 0.45 * sin(instPos.y * 5.2 + instPos.x * 4.1 + instPos.z * 3.7 + uTime * 0.8));
+
+        float breeze = sin(uTime * 1.45 + instPos.y * 2.1 + instPos.x * 1.7) * 0.011 * uv.y;
         transformed.y += breeze;
 
         if (uShakeAmp > 0.001) {
@@ -809,28 +829,67 @@ export function buildPhotorealisticPineTree(
         varying vec2 vFrondUv;
         varying float vUpFacing;
         varying float vInnerGlow;
+        varying float vCanopyAO;
+        varying vec3 vTreeLocalPos;
         uniform vec3 uWarmHearth;
+        float snowMaskFrag;
+
+        float pineHash3(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
         `
       )
       .replace(
         '#include <map_fragment>',
         /* glsl */ `
         #include <map_fragment>
-        // Rich warm subsurface fairy-light warmth subtly kissing freshly exposed emerald needles!
-        diffuseColor.rgb += uWarmHearth * vInnerGlow * 0.065;
+        snowMaskFrag = 0.0;
 
-        if (vSnowCover > 0.005) {
-          float tipBias = smoothstep(0.14, 0.92, vFrondUv.y);
-          float clump1 = 0.5 + 0.5 * sin(vFrondUv.x * 17.5 + sin(vFrondUv.y * 12.0) * 1.8);
-          float clump2 = 0.5 + 0.5 * cos(vFrondUv.y * 23.0 - vFrondUv.x * 11.0);
-          float pillow = tipBias * (0.58 + 0.28 * clump1 + 0.14 * clump2) * (0.62 + 0.38 * vUpFacing);
+        // Apply rich interior canopy AO so deep needles look genuinely 3D instead of flat paper cards!
+        diffuseColor.rgb *= vCanopyAO;
 
-          float thresh = 1.04 - vSnowCover * 1.02;
-          float snowMask = smoothstep(thresh - 0.14, thresh + 0.16, pillow) * smoothstep(0.0, 0.15, vSnowCover);
+        if (vSnowCover > 0.008) {
+          // Organic wind-dusted snow resting selectively on upper needle ridges & tips (NEVER smothers the emerald tree!)
+          float tipBias = smoothstep(0.24, 0.94, vFrondUv.y);
+          float edgeSoft = 1.0 - smoothstep(0.28, 0.5, abs(vFrondUv.x - 0.5)) * 0.28;
+          float n1 = 0.5 + 0.5 * sin(vTreeLocalPos.x * 9.5 + vTreeLocalPos.y * 13.0 + sin(vTreeLocalPos.z * 8.5));
+          float n2 = 0.5 + 0.5 * cos(vFrondUv.y * 21.0 - vFrondUv.x * 13.0 + vTreeLocalPos.x * 5.0);
+          float pillow = tipBias * edgeSoft * (0.46 + 0.34 * n1 + 0.20 * n2) * (0.38 + 0.62 * vUpFacing);
 
-          vec3 snowAlbedo = mix(vec3(0.76, 0.85, 0.95), vec3(0.96, 0.98, 1.0), clamp(clump1 * 0.6 + tipBias * 0.4, 0.0, 1.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, snowAlbedo, snowMask * 0.92);
+          float thresh = 0.90 - vSnowCover * 0.70;
+          snowMaskFrag = smoothstep(thresh - 0.10, thresh + 0.14, pillow) * smoothstep(0.0, 0.15, vSnowCover);
+
+          // Cool alpine shadow snow transitioning to crisp powder white + microscopic ice-crystal glints
+          vec3 shadowSnow = vec3(0.46, 0.58, 0.74);
+          vec3 litSnow = vec3(0.86, 0.92, 0.98);
+          vec3 snowAlbedo = mix(shadowSnow, litSnow, clamp(vUpFacing * 0.55 + tipBias * 0.45, 0.0, 1.0));
+          snowAlbedo *= mix(0.65, 1.04, vCanopyAO);
+
+          // Subtle pinpoint crystalline frost sparkle on powder snow
+          vec3 glintCell = floor(vTreeLocalPos * 26.0);
+          float sparkle = step(0.955, pineHash3(glintCell)) * snowMaskFrag;
+          snowAlbedo += vec3(0.42, 0.48, 0.56) * sparkle;
+
+          diffuseColor.rgb = mix(diffuseColor.rgb, snowAlbedo, snowMaskFrag * 0.88);
         }
+        `
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        /* glsl */ `
+        #include <roughnessmap_fragment>
+        // Waxy evergreen pine needles gleam softly (0.42), powder snow stays authentically matte & velvety (0.91)!
+        roughnessFactor = mix(0.42, 0.91, snowMaskFrag);
+        `
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        /* glsl */ `
+        #include <emissivemap_fragment>
+        // Subtle warm incandescent tungsten translucency deep inside shaded evergreen boughs (ZERO beige tips!)
+        totalEmissiveRadiance += vec3(1.0, 0.56, 0.20) * vInnerGlow * (1.0 - snowMaskFrag * 0.78) * 0.085;
         `
       );
   };
@@ -846,16 +905,16 @@ export function buildPhotorealisticPineTree(
   if (pineMesh.instanceColor) pineMesh.instanceColor.needsUpdate = true;
   group.add(pineMesh);
 
-  // 3. COUTURE DRAPED BEADED PEARL-CHAMPAGNE GARLAND
-  const beadGeo = new THREE.SphereGeometry(0.023, 14, 14);
+  // 3. COUTURE DRAPED ANTIQUE CHAMPAGNE-BRONZE BEADED GARLAND
+  const beadGeo = new THREE.SphereGeometry(0.021, 14, 14);
   const garlandMat = new THREE.MeshPhysicalMaterial({
     color: initialTheme.ribbonColor,
-    metalness: 0.78,
-    roughness: 0.16,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.08,
-    emissive: '#3a3022',
-    emissiveIntensity: 0.16,
+    metalness: 0.84,
+    roughness: 0.26,
+    clearcoat: 0.38,
+    clearcoatRoughness: 0.16,
+    emissive: '#261d12',
+    emissiveIntensity: 0.05,
   });
 
   const beadMatrices: THREE.Matrix4[] = [];
@@ -883,10 +942,10 @@ export function buildPhotorealisticPineTree(
   garlandMesh.instanceMatrix.needsUpdate = true;
   group.add(garlandMesh);
 
-  // 4. REAL TINY WARM MICRO-LED FAIRY BULBS + SOFT NON-GLARING OPTICAL HALO GLINTS
-  const bulbCount = 440;
-  const bulbGeo = new THREE.SphereGeometry(0.017, 8, 8);
-  const bulbMat = new THREE.MeshBasicMaterial({ color: '#fff3d6' });
+  // 4. REAL TINY WARM 2300K INCANDESCENT MICRO-LED FAIRY BULBS + VELVETY OPTICAL BOKEH HALOS
+  const bulbCount = 480;
+  const bulbGeo = new THREE.SphereGeometry(0.015, 8, 8);
+  const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffe5b8' });
   const bulbMesh = new THREE.InstancedMesh(bulbGeo, bulbMat, bulbCount);
 
   const glowPos = new Float32Array(bulbCount * 3);
@@ -898,18 +957,18 @@ export function buildPhotorealisticPineTree(
   for (let i = 0; i < bulbCount; i++) {
     const frac = i / (bulbCount - 1);
     const strand = i % 3;
-    const h = 0.04 + frac * 0.91;
+    const h = 0.04 + frac * 0.92;
     const a =
-      frac * Math.PI * 2 * (5.2 + strand * 0.4) +
+      frac * Math.PI * 2 * (5.5 + strand * 0.45) +
       (strand * Math.PI * 2) / 3 +
-      (rand() - 0.5) * 0.22;
-    const r = getTreeRadiusAt(h) * (0.88 + rand() * 0.16);
-    const y = treeBaseY + h * treeHeight + (rand() - 0.5) * 0.1;
+      (rand() - 0.5) * 0.24;
+    const r = getTreeRadiusAt(h) * (0.82 + rand() * 0.17);
+    const y = treeBaseY + h * treeHeight + (rand() - 0.5) * 0.11;
 
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     dummy.position.set(x, y, z);
-    dummy.scale.setScalar(0.85 + rand() * 0.45);
+    dummy.scale.setScalar(0.8 + rand() * 0.42);
     dummy.updateMatrix();
     bulbMesh.setMatrixAt(i, dummy.matrix);
 
@@ -919,7 +978,7 @@ export function buildPhotorealisticPineTree(
     glowPhase[i] = rand() * Math.PI * 2;
     glowHeight[i] = h;
     glowTone[i] = rand();
-    glowSize[i] = 3.1 + rand() * 2.3;
+    glowSize[i] = 5.0 + rand() * 3.4;
   }
   bulbMesh.instanceMatrix.needsUpdate = true;
   group.add(bulbMesh);
@@ -990,9 +1049,9 @@ export function buildPhotorealisticPineTree(
         float d = length(gl_PointCoord - 0.5);
         if (d > 0.5) discard;
         float core = smoothstep(0.15, 0.0, d);
-        float halo = pow(smoothstep(0.5, 0.0, d), 2.5);
-        vec3 col = vColor * halo * 0.82 + vec3(1.0, 0.99, 0.95) * core * 0.9;
-        float alpha = clamp((halo * 0.68 + core * 0.82) * min(vGlow, 1.1), 0.0, 0.88);
+        float halo = pow(smoothstep(0.5, 0.0, d), 2.7);
+        vec3 col = vColor * halo * 1.15 + vec3(1.0, 0.94, 0.78) * core * 1.28;
+        float alpha = clamp((halo * 0.76 + core * 0.92) * min(vGlow, 1.2), 0.0, 0.94);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -1015,10 +1074,11 @@ export function buildPhotorealisticPineTree(
     const stepDt = snowAccumTimer;
     snowAccumTimer = 0;
 
-    const rate = stepDt * (0.014 + blizzardBoost * 0.085);
+    const rate = stepDt * (0.009 + blizzardBoost * 0.068);
     let dirty = false;
     for (let i = 0; i < count; i++) {
-      const cap = Math.min(0.98, exposureArray[i] * 1.06);
+      // Realistically cap snow so rich dark-emerald pine boughs ALWAYS breathe through!
+      const cap = Math.min(0.72, exposureArray[i] * 0.76);
       if (snowCoverArray[i] < cap) {
         snowCoverArray[i] = Math.min(cap, snowCoverArray[i] + rate * exposureArray[i]);
         dirty = true;

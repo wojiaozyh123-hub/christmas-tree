@@ -6,6 +6,8 @@ export interface ArtisanPaperPack {
   paperPatterns: THREE.CanvasTexture[];
   ribbonBump: THREE.CanvasTexture;
   mercuryRoughness: THREE.CanvasTexture;
+  baubleBump: THREE.CanvasTexture;
+  rockBump: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -158,18 +160,20 @@ export function createArtisanMaterialPack(maxAnisotropy: number): ArtisanPaperPa
 
   // 4. Antique Mercury-Glass Subtle Patina Roughness Map for Hand-Blown Baubles
   const mCanvas = document.createElement('canvas');
-  mCanvas.width = 256;
+  mCanvas.width = 512;
   mCanvas.height = 256;
   const mc = mCanvas.getContext('2d')!;
-  mc.fillStyle = '#242424'; // glossy base (low roughness)
-  mc.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 650; i++) {
-    const x = rand() * 256;
+  mc.fillStyle = '#1c1c1c'; // crystal clear base
+  mc.fillRect(0, 0, 512, 256);
+  // Subtle artisanal speckled antique silvering & hand-blown mercury mottling
+  for (let i = 0; i < 1400; i++) {
+    const x = rand() * 512;
     const y = rand() * 256;
-    const r = 1 + rand() * 6;
+    const r = 1 + rand() * 7;
     const g = mc.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(135,135,135,0.42)');
-    g.addColorStop(1, 'rgba(36,36,36,0)');
+    const val = Math.floor(80 + rand() * 95);
+    g.addColorStop(0, `rgba(${val},${val},${val},0.48)`);
+    g.addColorStop(1, 'rgba(28,28,28,0)');
     mc.fillStyle = g;
     mc.beginPath();
     mc.arc(x, y, r, 0, Math.PI * 2);
@@ -179,16 +183,90 @@ export function createArtisanMaterialPack(maxAnisotropy: number): ArtisanPaperPa
   mercuryRoughness.wrapS = THREE.RepeatWrapping;
   mercuryRoughness.wrapT = THREE.RepeatWrapping;
 
+  // 5. Delicate Mouth-Blown Glass Fine Vertical Fluting + Hand-Etched Micro-Bubbles Bump Map
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = 512;
+  bCanvas.height = 256;
+  const bc = bCanvas.getContext('2d')!;
+  bc.fillStyle = '#808080';
+  bc.fillRect(0, 0, 512, 256);
+  // 24 ultra-subtle blown-glass ribs fading smoothly near the poles
+  const flutes = 24;
+  for (let x = 0; x < 512; x++) {
+    const phase = (x / 512) * flutes * Math.PI * 2;
+    const v = Math.floor(128 + Math.sin(phase) * 34);
+    bc.fillStyle = `rgb(${v},${v},${v})`;
+    bc.fillRect(x, 26, 1, 204);
+  }
+  // Soft pole fade so poles never pinch
+  const poleFade = bc.createLinearGradient(0, 0, 0, 256);
+  poleFade.addColorStop(0, 'rgba(128,128,128,1)');
+  poleFade.addColorStop(0.18, 'rgba(128,128,128,0)');
+  poleFade.addColorStop(0.82, 'rgba(128,128,128,0)');
+  poleFade.addColorStop(1, 'rgba(128,128,128,1)');
+  bc.fillStyle = poleFade;
+  bc.fillRect(0, 0, 512, 256);
+  // Microscopic hand-blown glass seed imperfections
+  for (let i = 0; i < 600; i++) {
+    const x = rand() * 512;
+    const y = 30 + rand() * 196;
+    const r = 0.8 + rand() * 2.2;
+    bc.fillStyle = rand() > 0.5 ? 'rgba(165,165,165,0.28)' : 'rgba(95,95,95,0.28)';
+    bc.beginPath();
+    bc.arc(x, y, r, 0, Math.PI * 2);
+    bc.fill();
+  }
+  const baubleBump = new THREE.CanvasTexture(bCanvas);
+  baubleBump.wrapS = THREE.RepeatWrapping;
+  baubleBump.wrapT = THREE.ClampToEdgeWrapping;
+  baubleBump.anisotropy = Math.min(4, maxAnisotropy);
+
+  // 6. Chiseled Coastal Basalt Stone Micro-Fracture Bump Map (eliminates Play-Doh clay rocks!)
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = 256;
+  rCanvas.height = 256;
+  const rockCtx = rCanvas.getContext('2d')!;
+  rockCtx.fillStyle = '#787878';
+  rockCtx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1200; i++) {
+    const x = rand() * 256;
+    const y = rand() * 256;
+    const w = 3 + rand() * 18;
+    const h = 2 + rand() * 12;
+    rockCtx.fillStyle = rand() > 0.48 ? 'rgba(230,230,230,0.22)' : 'rgba(18,18,18,0.28)';
+    rockCtx.fillRect(x, y, w, h);
+  }
+  for (let i = 0; i < 160; i++) {
+    const x = rand() * 256;
+    const y = rand() * 256;
+    const ang = rand() * Math.PI * 2;
+    const len = 10 + rand() * 34;
+    rockCtx.strokeStyle = 'rgba(10,10,10,0.45)';
+    rockCtx.lineWidth = 1.1;
+    rockCtx.beginPath();
+    rockCtx.moveTo(x, y);
+    rockCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    rockCtx.stroke();
+  }
+  const rockBump = new THREE.CanvasTexture(rCanvas);
+  rockBump.wrapS = THREE.RepeatWrapping;
+  rockBump.wrapT = THREE.RepeatWrapping;
+  rockBump.repeat.set(2, 2);
+
   return {
     paperBump,
     paperPatterns,
     ribbonBump,
     mercuryRoughness,
+    baubleBump,
+    rockBump,
     dispose: () => {
       paperBump.dispose();
       paperPatterns.forEach((t) => t.dispose());
       ribbonBump.dispose();
       mercuryRoughness.dispose();
+      baubleBump.dispose();
+      rockBump.dispose();
     },
   };
 }

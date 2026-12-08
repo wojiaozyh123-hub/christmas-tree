@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { PALETTES, SCENE_THEMES } from '../data/catalog';
 import {
@@ -88,10 +89,10 @@ export function getIsletSurfaceY(r: number): number {
   return Math.max(0.02, 0.24 * Math.pow(1 - norm * norm, 1.35) + 0.02);
 }
 
-/** Exact collision-free hanging position cleanly proud of the foliage */
+/** Exact collision-free hanging position nestled naturally on outer pine boughs */
 export function ornamentPosToWorld(pos: OrnamentPosition): THREE.Vector3 {
   const y = TREE_BASE_Y + pos.heightRatio * TREE_HEIGHT;
-  const r = getTreeRadiusAt(pos.heightRatio) + 0.32;
+  const r = getTreeRadiusAt(pos.heightRatio) + 0.23;
   return new THREE.Vector3(Math.cos(pos.angle) * r, y, Math.sin(pos.angle) * r);
 }
 
@@ -101,57 +102,84 @@ export function boxPosToWorld(pos: BoxPosition): THREE.Vector3 {
   return new THREE.Vector3(Math.cos(pos.angle) * safeR, y, Math.sin(pos.angle) * safeR);
 }
 
-/** Procedural luxury studio HDR reflection map (cool moonlit top + soft champagne side panels) */
+/**
+ * Photorealistic Polar Night Forest & Sparkling Fairy-Light HDR Reflection Map:
+ * Replaces artificial white studio softbox panels with authentic nocturnal twilight sky,
+ * subtle emerald aurora, a crisp crescent moon, and 72 warm 2300K fairy-light bokeh glints —
+ * so blown-glass baubles reflect real Christmas lights instead of fake plastic studio boxes!
+ */
 function createLuxuryEnvTexture(renderer: THREE.WebGLRenderer): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color('#071022');
+  envScene.background = new THREE.Color('#02060f');
 
-  const topPanel = new THREE.Mesh(
-    new THREE.PlaneGeometry(18, 18),
-    new THREE.MeshBasicMaterial({ color: '#5f8bd6', side: THREE.DoubleSide })
-  );
-  topPanel.position.set(0, 10, 0);
-  topPanel.rotation.x = Math.PI / 2;
-  envScene.add(topPanel);
+  // Smooth twilight sky + dark polar sea gradient dome (zero harsh box edges!)
+  const domeMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    vertexShader: /* glsl */ `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vDir;
+      void main() {
+        float y = vDir.y;
+        vec3 zenith = vec3(0.015, 0.035, 0.08);
+        vec3 horizon = vec3(0.075, 0.145, 0.24);
+        vec3 sea = vec3(0.012, 0.025, 0.055);
+        vec3 col = y >= 0.0
+          ? mix(horizon, zenith, smoothstep(0.0, 0.72, y))
+          : mix(horizon * 0.45, sea, smoothstep(0.0, -0.45, y));
 
-  const stripColors = ['#d8e8ff', '#ffe8be', '#eef5ff', '#ffdca3', '#9ec5ff', '#f7e5c3'];
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    const panel = new THREE.Mesh(
-      new THREE.PlaneGeometry(i % 2 === 0 ? 2.8 : 1.3, 6.2),
-      new THREE.MeshBasicMaterial({
-        color: stripColors[i % stripColors.length],
-        side: THREE.DoubleSide,
-      })
-    );
-    panel.position.set(Math.cos(a) * 10.5, 2.5 + (i % 3) * 1.2, Math.sin(a) * 10.5);
-    panel.lookAt(0, 2, 0);
-    envScene.add(panel);
+        // Subtle overhead Aurora sheen
+        float aur = exp(-pow((y - 0.36) * 4.5, 2.0)) * (0.5 + 0.5 * sin(vDir.x * 4.0 + vDir.z * 3.0));
+        col += vec3(0.08, 0.36, 0.32) * aur * 0.42;
+
+        // Crisp upper-left moon highlight
+        vec3 moonDir = normalize(vec3(-0.36, 0.34, -0.87));
+        float mDot = max(0.0, dot(vDir, moonDir));
+        col += vec3(0.92, 0.96, 1.0) * (pow(mDot, 180.0) * 3.8 + pow(mDot, 22.0) * 0.32);
+
+        // Warm hearth bounce from the lit tree around the equator
+        float warmBelt = exp(-pow((y + 0.04) * 5.2, 2.0));
+        col += vec3(0.28, 0.16, 0.07) * warmBelt * 0.48;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(24, 32, 20), domeMat));
+
+  // 72 tiny sparkling warm incandescent fairy-light bokeh dots (authentic glass ornament reflections!)
+  let seed = 918273;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  const glintGeo = new THREE.SphereGeometry(1, 8, 8);
+  const warmCols = ['#ffcf82', '#ffe6b8', '#ffad52', '#fff3da', '#b9d8ff'];
+  for (let i = 0; i < 72; i++) {
+    const a = rand() * Math.PI * 2;
+    const elev = -0.35 + rand() * 0.95;
+    const r = 11.5;
+    const size = 0.09 + Math.pow(rand(), 2.2) * 0.24;
+    const c = new THREE.Color(warmCols[i % warmCols.length]).multiplyScalar(1.8 + rand() * 1.4);
+    const mat = new THREE.MeshBasicMaterial({ color: c });
+    const orb = new THREE.Mesh(glintGeo, mat);
+    orb.position.set(Math.cos(a) * Math.cos(elev) * r, Math.sin(elev) * r, Math.sin(a) * Math.cos(elev) * r);
+    orb.scale.setScalar(size);
+    envScene.add(orb);
   }
 
-  const dotGeo = new THREE.SphereGeometry(0.22, 8, 8);
-  const dotMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  for (let i = 0; i < 18; i++) {
-    const a = i * 2.39996;
-    const y = 0 + (i / 18) * 8;
-    const dot = new THREE.Mesh(dotGeo, dotMat);
-    dot.position.set(Math.cos(a) * 9.8, y, Math.sin(a) * 9.8);
-    envScene.add(dot);
-  }
-
-  const floorPanel = new THREE.Mesh(
-    new THREE.PlaneGeometry(18, 18),
-    new THREE.MeshBasicMaterial({ color: '#142238', side: THREE.DoubleSide })
-  );
-  floorPanel.position.set(0, -6, 0);
-  floorPanel.rotation.x = -Math.PI / 2;
-  envScene.add(floorPanel);
-
-  const envRT = pmrem.fromScene(envScene, 0.04);
+  const envRT = pmrem.fromScene(envScene, 0.025);
   pmrem.dispose();
+  glintGeo.dispose();
+  domeMat.dispose();
   return envRT.texture;
 }
 
@@ -355,6 +383,7 @@ export class ChristmasTreeScene {
   private controls: OrbitControls;
   private composer: EffectComposer;
   private bloomPass: UnrealBloomPass;
+  private filmicPass: ShaderPass;
   private smaaPass: SMAAPass;
   private envTexture: THREE.Texture;
   private artisanPack: ArtisanPaperPack;
@@ -476,13 +505,13 @@ export class ChristmasTreeScene {
     this.diamondGlintTex = createDiamondGlintTexture();
     this.snowAtlasTex = createSnowflakeAtlasTexture();
 
-    // Champagne-silver luxury metal (refined, never garish yellow)
+    // Antique brushed champagne-bronze heirloom metal (ZERO plastic chrome!)
     this.silverGoldMat = new THREE.MeshStandardMaterial({
-      color: '#e8dfd0',
-      metalness: 0.92,
-      roughness: 0.14,
-      emissive: '#383024',
-      emissiveIntensity: 0.15,
+      color: '#d4c3a4',
+      metalness: 0.88,
+      roughness: 0.28,
+      emissive: '#1e160c',
+      emissiveIntensity: 0.06,
     });
 
     this.starOrnGeo = new THREE.ExtrudeGeometry(createStarShape(0.205, 0.082, 5), {
@@ -526,19 +555,18 @@ export class ChristmasTreeScene {
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.96; // Silky, non-glaring cinema exposure
+    this.renderer.toneMappingExposure = 0.94; // Rich, moody chiaroscuro cinema exposure
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
 
     this.envTexture = createLuxuryEnvTexture(this.renderer);
     this.scene.environment = this.envTexture;
-    this.scene.environmentIntensity = 0.95;
+    this.scene.environmentIntensity = 0.88;
 
     this.artisanPack = createArtisanMaterialPack(this.renderer.capabilities.getMaxAnisotropy());
 
-    // TRUE 4x MSAA HalfFloat RenderTarget for EffectComposer + SMAA Final Edge Polish!
-    // (Default EffectComposer disables MSAA — passing samples: 4 restores buttery hardware anti-aliasing!)
+    // TRUE 4x MSAA HalfFloat RenderTarget for EffectComposer + Silky Bloom + Filmic Grain/Vignette + SMAA!
     const pixelRatio = this.renderer.getPixelRatio();
     const msaaTarget = new THREE.WebGLRenderTarget(
       Math.max(1, Math.floor(width * pixelRatio)),
@@ -554,12 +582,60 @@ export class ChristmasTreeScene {
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(width, height),
-      0.26,
-      0.52,
-      0.86
+      0.34,
+      0.62,
+      0.78
     );
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
+
+    // Subtle photographic film finishing pass: organic 35mm micro-grain + soft lens vignette + deep velvet shadows!
+    this.filmicPass = new ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null },
+        uTime: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform float uTime;
+        varying vec2 vUv;
+
+        float filmHash(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        void main() {
+          vec4 tex = texture2D(tDiffuse, vUv);
+          vec3 col = tex.rgb;
+
+          // Subtle cinematic S-curve shadow depth (eliminates washed-out grey CG look!)
+          col = mix(col, col * col * (3.0 - 2.0 * col), 0.14);
+
+          // Gentle optical 50mm lens vignette
+          vec2 d = (vUv - 0.5) * vec2(1.12, 1.0);
+          float vig = 1.0 - smoothstep(0.42, 1.08, dot(d, d) * 1.45) * 0.28;
+          col *= vig;
+
+          // Microscopic organic photographic film grain (strongest in mid-shadows, invisible in pure highlights)
+          float luma = dot(col, vec3(0.299, 0.587, 0.114));
+          float grain = (filmHash(gl_FragCoord.xy + fract(uTime * 17.3) * 100.0) - 0.5) * 0.022;
+          col += grain * (1.0 - smoothstep(0.45, 0.95, luma));
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), tex.a);
+        }
+      `,
+    });
+    this.composer.addPass(this.filmicPass);
+
     this.smaaPass = new SMAAPass(
       Math.max(1, Math.floor(width * pixelRatio)),
       Math.max(1, Math.floor(height * pixelRatio))
@@ -607,41 +683,42 @@ export class ChristmasTreeScene {
 
   private buildLights(): void {
     const t = SCENE_THEMES[this.activeTheme];
-    this.ambientLight = new THREE.HemisphereLight(t.ambientLight, '#121828', 0.92);
+    // Restrained moody nocturnal sky-to-ocean hemisphere (carves rich 3D shadow depth while keeping lush forest emerald alive!)
+    this.ambientLight = new THREE.HemisphereLight(t.ambientLight, '#060c18', 0.5);
     this.scene.add(this.ambientLight);
 
-    // Crisp silver-blue moonlight key
-    const moonLight = new THREE.DirectionalLight('#cfe2ff', 1.35);
-    moonLight.position.set(10, 15, -9);
+    // Crisp silver-blue directional moonlight casting high-res soft shadows through the Nordmann Fir boughs
+    const moonLight = new THREE.DirectionalLight('#cce2ff', 1.62);
+    moonLight.position.set(-7.5, 14.5, -10.5);
     moonLight.castShadow = true;
-    moonLight.shadow.mapSize.set(1024, 1024);
+    moonLight.shadow.mapSize.set(2048, 2048);
     moonLight.shadow.camera.near = 2;
-    moonLight.shadow.camera.far = 32;
-    const d = 6;
+    moonLight.shadow.camera.far = 34;
+    const d = 6.2;
     moonLight.shadow.camera.left = -d;
     moonLight.shadow.camera.right = d;
     moonLight.shadow.camera.top = d;
     moonLight.shadow.camera.bottom = -d;
-    moonLight.shadow.bias = -0.0008;
+    moonLight.shadow.bias = -0.0005;
     this.scene.add(moonLight);
 
-    // Soft warm pearl-champagne front fill so ornaments & gift ribbons gleam crisply
-    const galleryFill = new THREE.DirectionalLight('#ffebd2', 0.95);
-    galleryFill.position.set(-7, 6.5, 10);
+    // Delicate cool-silver front bounce fill so blown-glass ornaments & linen gifts read clearly without flattening shadows
+    const galleryFill = new THREE.DirectionalLight('#dce8ff', 0.44);
+    galleryFill.position.set(5, 5.5, 11);
     this.scene.add(galleryFill);
 
-    // Gentle cozy hearth lights nestled inside the tree (warm, NEVER harsh)
-    const innerHeights = [1.5, 3.25, 5.1];
-    const intensities = [2.4, 1.9, 1.45];
+    // Deep 2300K incandescent hearth lights tucked inside the pine core (warm inner canopy glow, NEVER beige outer tips!)
+    const innerHeights = [1.55, 2.75, 4.05, 5.2];
+    const intensities = [2.3, 1.9, 1.45, 0.85];
     innerHeights.forEach((y, i) => {
-      const pt = new THREE.PointLight(t.lightPrimary, intensities[i], 8.5, 1.6);
+      const pt = new THREE.PointLight('#ffae52', intensities[i], 5.6, 2.0);
       pt.position.set(0, y, 0);
       this.treeGroup.add(pt);
       this.treeInnerLights.push(pt);
     });
 
     // Warm candlelight touch-flash illuminating freshly shaken emerald pine needles!
-    this.touchFlashLight = new THREE.PointLight('#ffe8b5', 0, 5.8, 1.45);
+    this.touchFlashLight = new THREE.PointLight('#ffd898', 0, 5.5, 1.6);
     this.treeGroup.add(this.touchFlashLight);
   }
 
@@ -771,9 +848,12 @@ export class ChristmasTreeScene {
           col = mix(col, farCol, farMask * 0.56);
           col = mix(col, nearCol, nearMask * 0.72);
 
-          // Silky sea-horizon pearlescent mist bridging ocean & sky with zero dark cutoff stripe!
-          float horizonGlow = exp(-pow((y - 0.005) * 16.0, 2.0)) * 0.34;
-          col += mix(uHorizon, uAuroraA * 0.45 + uHorizon * 0.55, 0.35) * horizonGlow;
+          // Exact seamless horizon mist matching ocean fog 100% identically at y = 0 — ZERO horizon seam!
+          float mistGlow = exp(-pow((y - 0.045) * 14.0, 2.0)) * 0.14;
+          col += mix(uHorizon, uAuroraA * 0.35 + uHorizon * 0.65, 0.3) * mistGlow;
+          vec3 exactHorizon = mix(uHorizon, uMid, 0.35) * 0.78;
+          float horizonBand = smoothstep(0.06, 0.0, max(y, 0.0));
+          col = mix(col, exactHorizon, horizonBand);
 
           gl_FragColor = vec4(col, 1.0);
         }
@@ -925,18 +1005,18 @@ export class ChristmasTreeScene {
           );
         }
 
-        // Multi-octave directional ocean wave heightfield
+        // Multi-octave directional ocean wave heightfield with crisp capillary wind facets
         float waveHeight(vec2 p, float t) {
           float h = 0.0;
-          // Broad swells
-          h += sin(dot(p, vec2(0.42, 0.26)) + t * 0.95) * 0.22;
-          h += sin(dot(p, vec2(-0.31, 0.48)) - t * 0.78) * 0.18;
-          // Mid ripples
-          h += (vnoise(p * 0.55 + vec2(t * 0.26, -t * 0.18)) - 0.5) * 0.34;
-          h += (vnoise(p * 1.25 + vec2(-t * 0.32, t * 0.28)) - 0.5) * 0.20;
-          // Crisp fine capillary facets (creates lifelike sparkling moonlight!)
-          h += (vnoise(p * 2.9 + vec2(t * 0.48, t * 0.36)) - 0.5) * 0.095;
-          h += (vnoise(p * 5.6 + vec2(-t * 0.62, t * 0.45)) - 0.5) * 0.045;
+          // Broad nocturnal swells
+          h += sin(dot(p, vec2(0.45, 0.28)) + t * 0.92) * 0.19;
+          h += sin(dot(p, vec2(-0.34, 0.52)) - t * 0.75) * 0.15;
+          // Sharp wind-driven cross-chop
+          h += (vnoise(p * 0.85 + vec2(t * 0.28, -t * 0.20)) - 0.5) * 0.28;
+          h += (vnoise(p * 2.15 + vec2(-t * 0.36, t * 0.32)) - 0.5) * 0.18;
+          // Crisp capillary micro-facets (pinpoint dancing silver moonlight — ZERO blurry airbrush smear!)
+          h += (vnoise(p * 5.4 + vec2(t * 0.58, t * 0.42)) - 0.5) * 0.095;
+          h += (vnoise(p * 11.2 + vec2(-t * 0.74, t * 0.55)) - 0.5) * 0.048;
           return h;
         }
 
@@ -952,62 +1032,62 @@ export class ChristmasTreeScene {
           float shoreR = shoreRadiusAt(p);
           float distFromShore = dist - shoreR;
 
-          // Analytical surface normal from waveHeight finite differences
-          float eps = 0.09;
+          // Analytical surface normal from finer capillary finite differences
+          float eps = 0.055;
           float hC = waveHeight(p, uTime);
           float hX = waveHeight(p + vec2(eps, 0.0), uTime);
           float hZ = waveHeight(p + vec2(0.0, eps), uTime);
-          // Attenuate wave steepness smoothly far away to avoid aliasing
-          float detailAtten = 1.0 - smoothstep(14.0, 52.0, dist);
-          vec3 N = normalize(vec3((hC - hX) * 0.55 * detailAtten, 0.34, (hC - hZ) * 0.55 * detailAtten));
+          float detailAtten = 1.0 - smoothstep(14.0, 50.0, dist);
+          vec3 N = normalize(vec3((hC - hX) * 0.72 * detailAtten, 0.31, (hC - hZ) * 0.72 * detailAtten));
 
           vec3 V = normalize(cameraPosition - vWorldPos);
           vec3 R = reflect(-V, N);
 
           // Physical Schlick Fresnel
           float ndotv = max(dot(N, V), 0.0);
-          float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 4.4);
+          float fresnel = 0.03 + 0.97 * pow(1.0 - ndotv, 4.8);
 
-          // Deep abyssal polar sea body color
-          vec3 deepWater = uSkyMid * 0.28 + vec3(0.012, 0.032, 0.068);
-          vec3 shallowGlow = uAuroraA * 0.12 + vec3(0.04, 0.11, 0.17);
-          vec3 waterBody = mix(deepWater, shallowGlow, exp(-max(0.0, distFromShore) * 0.42));
+          // Deep obsidian-indigo nocturnal ocean water
+          vec3 deepWater = uSkyMid * 0.18 + vec3(0.006, 0.018, 0.042);
+          vec3 shallowGlow = uAuroraA * 0.09 + vec3(0.025, 0.075, 0.12);
+          vec3 waterBody = mix(deepWater, shallowGlow, exp(-max(0.0, distFromShore) * 0.45));
 
-          // Reflected sky + undulating Aurora curtains on the moving water!
+          // Reflected twilight sky + undulating Aurora curtains on moving dark water
           float ry = clamp(R.y, 0.0, 1.0);
-          vec3 skyRefl = mix(uSkyHorizon * 0.95, uSkyMid * 0.72, smoothstep(0.0, 0.42, ry));
-          float auroraWave = 0.5 + 0.5 * sin(R.x * 5.2 + R.z * 3.8 + uTime * 0.24 + hC * 2.2);
+          vec3 skyRefl = mix(uSkyHorizon * 0.84, uSkyMid * 0.62, smoothstep(0.0, 0.44, ry));
+          float auroraWave = 0.5 + 0.5 * sin(R.x * 5.2 + R.z * 3.8 + uTime * 0.24 + hC * 2.5);
           float auroraBand = smoothstep(0.04, 0.22, ry) * (1.0 - smoothstep(0.38, 0.65, ry));
-          skyRefl += mix(uAuroraA, uAuroraB, 0.5 + 0.5 * sin(R.x * 3.0 - uTime * 0.15)) * auroraWave * auroraBand * 0.48;
+          skyRefl += mix(uAuroraA, uAuroraB, 0.5 + 0.5 * sin(R.x * 3.0 - uTime * 0.15)) * auroraWave * auroraBand * 0.38;
 
-          vec3 col = mix(waterBody, skyRefl, clamp(fresnel * 0.92, 0.08, 0.94));
+          vec3 col = mix(waterBody, skyRefl, clamp(fresnel * 0.88, 0.06, 0.92));
 
-          // 1. Authentic Silver Moonlight Glitter Path dancing across wave facets (aligned with upper-left moon!)
+          // 1. Razor-Crisp Broken Silver Moonlight Glints across dark ripples (replaces blurry smoke smear!)
           vec3 moonDir = normalize(vec3(-0.36, 0.34, -0.87));
           vec3 Hmoon = normalize(moonDir + V);
-          float moonSpecTight = pow(max(dot(N, Hmoon), 0.0), 320.0);
-          float moonSpecBroad = pow(max(dot(N, Hmoon), 0.0), 34.0);
-          col += vec3(0.86, 0.93, 1.0) * (moonSpecTight * 1.4 + moonSpecBroad * 0.14);
+          float ndothMoon = max(dot(N, Hmoon), 0.0);
+          float moonGlintPinpoint = pow(ndothMoon, 520.0);
+          float moonGlintCrisp = pow(ndothMoon, 110.0) * smoothstep(0.18, 0.78, vnoise(p * 4.8 - vec2(uTime * 0.4, uTime * 0.25)));
+          col += vec3(0.88, 0.94, 1.0) * (moonGlintPinpoint * 2.2 + moonGlintCrisp * 0.28);
 
-          // 2. Soft Wave-Distorted Christmas Tree Light Reflection on the dark sea!
+          // 2. Warm 2300K Broken Christmas Tree Fairy-Light Reflection shimmering on dark wavelets!
           vec2 toTree = normalize(-p);
           float alignTree = max(0.0, dot(normalize(R.xz), toTree));
-          float treeColMask = pow(alignTree, 7.5) * smoothstep(3.1, 4.9, dist) * exp(-(dist - 3.5) * 0.11);
-          float waveBreakup = 0.52 + 0.48 * sin(hC * 14.0 + dist * 2.8 - uTime * 1.8);
-          float warmSparkle = pow(max(0.0, dot(N, normalize(normalize(vec3(-p.x, 3.5, -p.y)) + V))), 85.0);
-          col += uTreeGlow * (treeColMask * waveBreakup * 0.38 + warmSparkle * exp(-dist * 0.12) * 0.52);
+          float treeColMask = pow(alignTree, 8.5) * smoothstep(3.1, 4.9, dist) * exp(-(dist - 3.5) * 0.105);
+          float waveBreakup = smoothstep(0.28, 0.86, 0.5 + 0.5 * sin(hC * 18.0 + dist * 3.2 - uTime * 1.9));
+          float warmSparkle = pow(max(0.0, dot(N, normalize(normalize(vec3(-p.x, 3.3, -p.y)) + V))), 150.0);
+          col += vec3(1.0, 0.72, 0.36) * (treeColMask * waveBreakup * 0.44 + warmSparkle * exp(-dist * 0.13) * 0.78);
 
-          // Subtle cozy ambient warmth on water right beside the coastal rocks
-          col += uTreeGlow * exp(-max(0.0, distFromShore) * 0.72) * 0.11;
+          // Subtle cozy candle warmth lapping near coastal stones
+          col += vec3(1.0, 0.68, 0.34) * exp(-max(0.0, distFromShore) * 0.78) * 0.09;
 
-          // 3. RAZOR-FINE ORGANIC BROKEN SEA-FOAM LACE (replaces blurry bullseye rings!)
-          float foamNoise = vnoise(p * 3.8 + vec2(uTime * 0.18, -uTime * 0.14)) * 0.65
-                          + vnoise(p * 9.5 - vec2(uTime * 0.22, uTime * 0.25)) * 0.35;
+          // 3. RAZOR-FINE ORGANIC BROKEN SEA-FOAM LACE
+          float foamNoise = vnoise(p * 4.2 + vec2(uTime * 0.18, -uTime * 0.14)) * 0.65
+                          + vnoise(p * 10.5 - vec2(uTime * 0.22, uTime * 0.25)) * 0.35;
           float shoreWave = 0.5 + 0.5 * sin(distFromShore * 18.0 - uTime * 1.5 + foamNoise * 5.0);
-          float laceEdge = smoothstep(0.46, 0.78, foamNoise + shoreWave * 0.22);
-          float tightShoreMask = exp(-pow(max(0.0, distFromShore) * 3.4, 1.8));
-          float fineFoam = tightShoreMask * laceEdge * 0.54;
-          col = mix(col, vec3(0.80, 0.90, 0.98), clamp(fineFoam, 0.0, 0.58));
+          float laceEdge = smoothstep(0.50, 0.82, foamNoise + shoreWave * 0.20);
+          float tightShoreMask = exp(-pow(max(0.0, distFromShore) * 3.6, 1.8));
+          float fineFoam = tightShoreMask * laceEdge * 0.46;
+          col = mix(col, vec3(0.76, 0.86, 0.96), clamp(fineFoam, 0.0, 0.52));
 
           // 4. Wish-Wave expanding luminous pearl-gold ring over the ocean!
           if (uWishWave >= 0.0) {
@@ -1027,10 +1107,10 @@ export class ChristmasTreeScene {
             col += mix(vec3(0.82, 0.94, 1.0), uAuroraA, 0.35) * (w1 + w2) * fade * 0.75;
           }
 
-          // Smooth horizon mist blend matching sky horizon glow (zero stark dark horizon cutoff!)
-          float fogFactor = smoothstep(20.0, 62.0, dist);
-          vec3 horizonMist = mix(uFogColor, uSkyHorizon * 1.15, 0.62);
-          col = mix(col, horizonMist, fogFactor);
+          // EXACT MATCH to sky horizon mist — completely dissolves the hard horizon line!
+          float fogFactor = smoothstep(14.0, 52.0, dist);
+          vec3 exactHorizon = mix(uSkyHorizon, uSkyMid, 0.35) * 0.78;
+          col = mix(col, exactHorizon, fogFactor);
 
           gl_FragColor = vec4(col, 1.0);
         }
@@ -1110,18 +1190,19 @@ export class ChristmasTreeScene {
           float r = length(p);
           float drift = vnoise(p * 1.6) * 0.65 + vnoise(p * 4.5) * 0.35;
 
-          // Cool moonlit blue-white velvet powder snow
-          vec3 moonDir = normalize(vec3(0.42, 0.65, -0.62));
-          float diff = 0.55 + 0.45 * max(dot(vNormal, moonDir), 0.0);
-          vec3 snowBase = mix(vec3(0.24, 0.33, 0.48), vec3(0.64, 0.74, 0.88), diff * (0.72 + 0.28 * drift));
+          // Cool moonlit blue-white velvet powder snow with sculpted wind-drift shadow depth
+          vec3 moonDir = normalize(vec3(-0.36, 0.58, -0.72));
+          float driftSlope = (vnoise(p * 2.1 + vec2(0.18, 0.0)) - vnoise(p * 2.1 - vec2(0.18, 0.0))) * 0.85;
+          float diff = clamp(0.42 + 0.58 * max(dot(vNormal, moonDir), 0.0) + driftSlope * 0.28, 0.18, 1.0);
+          vec3 snowBase = mix(vec3(0.15, 0.22, 0.36), vec3(0.54, 0.65, 0.80), diff * (0.68 + 0.32 * drift));
 
-          // Subtle darker wet frost transition right at the waterline
-          float wetEdge = smoothstep(0.06, -0.02, vWorldPos.y);
-          snowBase = mix(snowBase, vec3(0.14, 0.23, 0.35), wetEdge * 0.68);
+          // Deepen wet sea-slush transition right at the shoreline so islet melts organically into dark water
+          float wetEdge = smoothstep(0.09, -0.01, vWorldPos.y);
+          snowBase = mix(snowBase, vec3(0.06, 0.12, 0.21), wetEdge * 0.84);
 
-          // Soft warm ambient light pool cast by the Christmas tree onto the central snow
-          float warmPool = exp(-r * 0.58) * 0.44;
-          vec3 col = snowBase + uTreeGlow * warmPool + uAurora * 0.04;
+          // Soft warm amber candlelight pool cast by the tree & twin hurricane lanterns onto the snow clearing
+          float warmPool = exp(-r * 0.62) * 0.34;
+          vec3 col = snowBase + vec3(1.0, 0.68, 0.32) * warmPool + uAurora * 0.025;
 
           // Smooth CIRCULAR sub-pixel diamond snow crystal glints (ZERO blocky squares!)
           vec2 grid = p * 8.5;
@@ -1151,60 +1232,117 @@ export class ChristmasTreeScene {
     shadowCatcher.receiveShadow = true;
     this.scene.add(shadowCatcher);
 
-    // 3. NORDIC COASTAL FROSTED BASALT STONES & SNOW-CAPPED GLACIAL ICE SHELVES AROUND SHORE
-    const rockGeo = new THREE.DodecahedronGeometry(0.28, 1);
+    // 3. CHISELED WET NORDIC VOLCANIC BASALT SHORELINE BOULDERS WITH ORGANIC FROSTED SNOW CREVICES (ZERO Play-Doh caps!)
+    const rockGeo = new THREE.IcosahedronGeometry(0.29, 2);
     const rp = rockGeo.attributes.position;
     for (let i = 0; i < rp.count; i++) {
       const x = rp.getX(i);
       const y = rp.getY(i);
       const z = rp.getZ(i);
-      const n = 0.85 + 0.28 * Math.sin(x * 7.1 + z * 5.3);
-      rp.setXYZ(i, x * n * 1.35, y * n * 0.58, z * n * 1.15);
+      const n1 = Math.sin(x * 8.4 + z * 6.2) * Math.cos(y * 7.5 - x * 4.3);
+      const n2 = Math.sin(x * 17.0 - z * 14.5 + y * 9.0) * 0.35;
+      const disp = 0.86 + 0.24 * n1 + 0.1 * n2;
+      const flatTop = y > 0.08 ? 0.56 : 0.66;
+      rp.setXYZ(i, x * disp * 1.38, y * disp * flatTop, z * disp * 1.18);
     }
     rockGeo.computeVertexNormals();
 
     const basaltMat = new THREE.MeshStandardMaterial({
-      color: '#1b2638',
-      roughness: 0.86,
-      metalness: 0.08,
+      color: '#18212f',
+      bumpMap: this.artisanPack.rockBump,
+      bumpScale: 0.042,
+      roughness: 0.82,
+      metalness: 0.06,
     });
-    const snowCapMat = new THREE.MeshStandardMaterial({
-      color: '#cbdcf0',
-      roughness: 0.78,
-      metalness: 0.04,
-    });
+
+    basaltMat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          /* glsl */ `
+          #include <common>
+          varying vec3 vRockWorldPos;
+          varying vec3 vRockWorldNorm;
+          `
+        )
+        .replace(
+          '#include <begin_vertex>',
+          /* glsl */ `
+          #include <begin_vertex>
+          #ifdef USE_INSTANCING
+            vec4 rwp = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+            vRockWorldNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+          #else
+            vec4 rwp = modelMatrix * vec4(transformed, 1.0);
+            vRockWorldNorm = normalize(mat3(modelMatrix) * normal);
+          #endif
+          vRockWorldPos = rwp.xyz;
+          `
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          /* glsl */ `
+          #include <common>
+          varying vec3 vRockWorldPos;
+          varying vec3 vRockWorldNorm;
+          float rockSnowMask;
+          float rockWetMask;
+          `
+        )
+        .replace(
+          '#include <map_fragment>',
+          /* glsl */ `
+          #include <map_fragment>
+          float rNoise = 0.5 + 0.5 * sin(vRockWorldPos.x * 11.0 + vRockWorldPos.z * 9.5)
+                       * cos(vRockWorldPos.z * 14.0 - vRockWorldPos.x * 8.0);
+          float rMicro = 0.5 + 0.5 * sin(vRockWorldPos.x * 29.0 - vRockWorldPos.z * 23.0);
+
+          // Wet dark sea-splashed tide-line near water surface
+          rockWetMask = smoothstep(0.11, 0.015, vRockWorldPos.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.055, 0.088), rockWetMask * 0.78);
+
+          // Organic windblown powder snow frosted softly onto upward rock ledges & crevices
+          float up = clamp(vRockWorldNorm.y, 0.0, 1.0);
+          float snowField = up * (0.62 + 0.28 * rNoise + 0.14 * rMicro) * smoothstep(0.06, 0.15, vRockWorldPos.y);
+          rockSnowMask = smoothstep(0.56, 0.78, snowField);
+          vec3 rockSnowCol = mix(vec3(0.56, 0.68, 0.84), vec3(0.86, 0.91, 0.97), rMicro);
+          diffuseColor.rgb = mix(diffuseColor.rgb, rockSnowCol, rockSnowMask * 0.86);
+          `
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          /* glsl */ `
+          #include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.22, rockWetMask);
+          roughnessFactor = mix(roughnessFactor, 0.92, rockSnowMask);
+          `
+        );
+    };
 
     const shoreRockCount = 34;
     const rocksMesh = new THREE.InstancedMesh(rockGeo, basaltMat, shoreRockCount);
-    const capsMesh = new THREE.InstancedMesh(rockGeo, snowCapMat, shoreRockCount);
     const dummy = new THREE.Object3D();
 
     for (let i = 0; i < shoreRockCount; i++) {
       const a = (i / shoreRockCount) * Math.PI * 2 + Math.sin(i * 4.3) * 0.14;
       const shoreR =
         3.48 + 0.18 * Math.sin(a * 3.0 + 0.4) + 0.1 * Math.cos(a * 5.0 - 0.9) + 0.06 * Math.sin(a * 7.0 + 2.1);
-      const r = shoreR - 0.06 + (i % 3) * 0.12;
-      const sx = 0.7 + ((i * 37) % 10) * 0.11;
-      const sy = 0.65 + ((i * 19) % 10) * 0.09;
-      const sz = 0.75 + ((i * 29) % 10) * 0.1;
+      const r = shoreR - 0.08 + (i % 3) * 0.13;
+      const sx = 0.68 + ((i * 37) % 10) * 0.11;
+      const sy = 0.62 + ((i * 19) % 10) * 0.09;
+      const sz = 0.74 + ((i * 29) % 10) * 0.1;
 
-      dummy.position.set(Math.cos(a) * r, 0.02 + (i % 2) * 0.03, Math.sin(a) * r);
+      dummy.position.set(Math.cos(a) * r, 0.015 + (i % 2) * 0.028, Math.sin(a) * r);
       dummy.rotation.set(0.08, a + i * 0.8, 0.06);
       dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();
       rocksMesh.setMatrixAt(i, dummy.matrix);
-
-      // Matching snow cushion cap perched softly on top of each coastal boulder
-      dummy.position.y += 0.07 * sy;
-      dummy.scale.set(sx * 0.86, sy * 0.45, sz * 0.86);
-      dummy.updateMatrix();
-      capsMesh.setMatrixAt(i, dummy.matrix);
     }
     rocksMesh.instanceMatrix.needsUpdate = true;
-    capsMesh.instanceMatrix.needsUpdate = true;
     rocksMesh.receiveShadow = true;
-    capsMesh.receiveShadow = true;
-    this.scene.add(rocksMesh, capsMesh);
+    this.scene.add(rocksMesh);
 
     // 4. TWO COZY FROSTED-GLASS HURRICANE CANDLE LANTERNS ON THE SNOWY CLEARING BESIDE THE GIFTS!
     const lanternSpots = [
@@ -1310,9 +1448,9 @@ export class ChristmasTreeScene {
       TREE_HEIGHT,
       this.skyUniforms.uTime,
       {
-        lightPrimary: '#ffe4b5',
-        lightSecondary: '#ffbe78',
-        lightAccent: '#eef6ff',
+        lightPrimary: '#ffc46b',
+        lightSecondary: '#ff963c',
+        lightAccent: '#ffe8be',
         ribbonColor: t.ribbonColor,
       }
     );
@@ -1325,12 +1463,13 @@ export class ChristmasTreeScene {
     this.starGroup.position.set(0, TREE_BASE_Y + TREE_HEIGHT + 0.34, 0);
 
     const crystalMat = new THREE.MeshPhysicalMaterial({
-      color: '#fff8e8',
-      emissive: '#e8cfa0',
-      emissiveIntensity: 0.72,
-      metalness: 0.9,
-      roughness: 0.08,
+      color: '#ead8b4',
+      emissive: '#b88c42',
+      emissiveIntensity: 0.42,
+      metalness: 0.95,
+      roughness: 0.12,
       clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
     });
 
     const primarySpikeGeo = new THREE.ConeGeometry(0.082, 0.48, 4);
@@ -1404,7 +1543,8 @@ export class ChristmasTreeScene {
     this.starHitMesh.userData = { isCrowningStar: true };
     this.starGroup.add(this.starHitMesh);
 
-    const crownPt = new THREE.PointLight('#ffe8be', 1.8, 7.5, 1.6);
+    // Restrained star kiss — illuminates crown crystal WITHOUT turning upper tree beige!
+    const crownPt = new THREE.PointLight('#ffe0a8', 0.55, 3.2, 2.0);
     this.starGroup.add(crownPt);
 
     this.treeGroup.add(this.starGroup);
@@ -1921,15 +2061,39 @@ export class ChristmasTreeScene {
     this.pickIsletMesh.position.y = 0.14;
     this.treeGroup.add(this.pickIsletMesh);
 
-    // Razor-fine crystalline placement hairline reticle accompanying the live 3D preview gift
+    // Soft feathered optical moonlight-gold placement aura (replaces harsh solid white CAD circle!)
     this.livePreviewReticle = new THREE.Mesh(
-      new THREE.RingGeometry(0.315, 0.326, 64),
-      new THREE.MeshBasicMaterial({
-        color: '#eef6ff',
+      new THREE.PlaneGeometry(0.86, 0.86),
+      new THREE.ShaderMaterial({
         transparent: true,
-        opacity: 0.72,
-        side: THREE.DoubleSide,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: this.skyUniforms.uTime,
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying vec2 vUv;
+          uniform float uTime;
+          void main() {
+            vec2 p = vUv - 0.5;
+            float r = length(p);
+            float a = atan(p.y, p.x);
+            float ring = exp(-pow((r - 0.36) * 26.0, 2.0));
+            float shimmer = 0.62 + 0.38 * sin(a * 8.0 + uTime * 2.2);
+            float softGlow = exp(-pow(r * 3.8, 2.0)) * 0.22;
+            float alpha = (ring * shimmer * 0.55 + softGlow) * smoothstep(0.5, 0.38, r);
+            vec3 col = mix(vec3(0.86, 0.93, 1.0), vec3(1.0, 0.88, 0.66), 0.45);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
       })
     );
   }
@@ -1959,7 +2123,7 @@ export class ChristmasTreeScene {
     }
   }
 
-  /** Hero-Scale Heirloom 3D Visitor Ornaments — Prominent, Crisp, Unmistakable! */
+  /** Heirloom Hand-Blown Venetian Glass, Aged Cast-Bronze & Cotton-Rag Ornaments (ZERO plastic sheen!) */
   private buildOrnamentMesh(
     gift: Pick<TreeGift, 'id' | 'ornamentStyle' | 'colorKey'>,
     isPreview = false
@@ -1967,90 +2131,149 @@ export class ChristmasTreeScene {
     const pal = PALETTES[gift.colorKey] ?? PALETTES.pearl;
     const group = new THREE.Group();
 
-    // Antique hand-blown mercury glass patina (eliminates uniform CG plastic ball look!)
+    // Rich deep-toned hand-blown fluted Venetian mercury glass (reflects 72 warm fairy lights, ZERO plastic neon self-glow!)
+    const deepGlassCol = new THREE.Color(pal.hex).multiplyScalar(0.84);
     const mainMat = new THREE.MeshPhysicalMaterial({
-      color: pal.hex,
+      color: deepGlassCol,
       emissive: pal.emissive,
-      emissiveIntensity: isPreview ? 0.52 : 0.34,
-      metalness: Math.max(0.52, pal.metalness),
-      roughness: 0.24,
+      emissiveIntensity: isPreview ? 0.14 : 0.06,
+      metalness: Math.max(0.68, pal.metalness + 0.18),
+      roughness: 0.22,
       roughnessMap: this.artisanPack.mercuryRoughness,
-      bumpMap: this.artisanPack.mercuryRoughness,
-      bumpScale: 0.004,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.1,
+      bumpMap: this.artisanPack.baubleBump,
+      bumpScale: 0.011,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
       reflectivity: 1.0,
     });
 
     const accentMat = new THREE.MeshStandardMaterial({
-      color: pal.accent,
-      metalness: 0.92,
-      roughness: 0.14,
-      emissive: new THREE.Color(pal.accent).multiplyScalar(0.24),
+      color: '#d8c298',
+      metalness: 0.88,
+      roughness: 0.28,
+      roughnessMap: this.artisanPack.mercuryRoughness,
+      emissive: '#22180c',
+      emissiveIntensity: 0.06,
+    });
+
+    const agedBronzeMat = new THREE.MeshStandardMaterial({
+      color: '#2d241c',
+      metalness: 0.82,
+      roughness: 0.42,
+      roughnessMap: this.artisanPack.mercuryRoughness,
     });
 
     const style = gift.ornamentStyle ?? 'bauble';
 
-    // Delicate silver-champagne hanging filament
+    // Ultra-slender dark-gold suspension filament tucked up into the branch above
     const thread = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0045, 0.0045, 0.26, 6),
-      this.silverGoldMat
+      new THREE.CylinderGeometry(0.0028, 0.0028, 0.22, 6),
+      agedBronzeMat
     );
-    thread.position.y = 0.31;
+    thread.position.y = 0.29;
     group.add(thread);
 
     if (style === 'bauble') {
       const ball = new THREE.Mesh(this.baubleGeo, mainMat);
+      ball.scale.set(0.98, 1.04, 0.98); // Subtle hand-blown mouth-elongated pear profile
       group.add(ball);
 
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.181, 0.011, 10, 36), accentMat);
+      // Razor-fine hand-gilded hairline filigree equator ring (replaces chunky plastic donut!)
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.177, 0.0042, 10, 48), accentMat);
       band.rotation.x = Math.PI / 2;
       group.add(band);
 
-      const cap = new THREE.Mesh(this.capGeo, this.silverGoldMat);
-      cap.position.y = 0.18;
+      const cap = new THREE.Mesh(this.capGeo, accentMat);
+      cap.position.y = 0.186;
       group.add(cap);
 
-      const eye = new THREE.Mesh(this.eyeletGeo, this.silverGoldMat);
+      const crownFlange = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.062, 0.044, 0.022, 12),
+        accentMat
+      );
+      crownFlange.position.y = 0.168;
+      group.add(crownFlange);
+
+      const eye = new THREE.Mesh(this.eyeletGeo, accentMat);
       eye.position.y = 0.228;
       group.add(eye);
     } else if (style === 'star') {
-      const star = new THREE.Mesh(this.starOrnGeo, mainMat);
+      const starMat = new THREE.MeshPhysicalMaterial({
+        color: deepGlassCol,
+        emissive: pal.emissive,
+        emissiveIntensity: 0.08,
+        metalness: 0.9,
+        roughness: 0.22,
+        roughnessMap: this.artisanPack.mercuryRoughness,
+        clearcoat: 0.65,
+      });
+      const star = new THREE.Mesh(this.starOrnGeo, starMat);
       group.add(star);
 
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.062, 0), accentMat);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.056, 0), accentMat);
       group.add(gem);
 
-      const eye = new THREE.Mesh(this.eyeletGeo, this.silverGoldMat);
+      const eye = new THREE.Mesh(this.eyeletGeo, accentMat);
       eye.position.y = 0.225;
       group.add(eye);
     } else if (style === 'bell') {
-      const bell = new THREE.Mesh(this.bellGeo, mainMat);
+      const brassMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(pal.hex).lerp(new THREE.Color('#c9a468'), 0.42),
+        metalness: 0.88,
+        roughness: 0.28,
+        roughnessMap: this.artisanPack.mercuryRoughness,
+        clearcoat: 0.35,
+      });
+      const bell = new THREE.Mesh(this.bellGeo, brassMat);
       group.add(bell);
 
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.162, 0.011, 8, 30), accentMat);
+      // Darkened interior bell cavity so underside has authentic cast-metal depth
+      const cavity = new THREE.Mesh(
+        new THREE.CircleGeometry(0.148, 24),
+        new THREE.MeshBasicMaterial({ color: '#140e08' })
+      );
+      cavity.rotation.x = Math.PI / 2;
+      cavity.position.y = -0.112;
+      group.add(cavity);
+
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.162, 0.008, 10, 36), accentMat);
       rim.rotation.x = Math.PI / 2;
       rim.position.y = -0.115;
       group.add(rim);
 
-      const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.04, 14, 14), accentMat);
+      const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 14), agedBronzeMat);
       clapper.position.y = -0.125;
       group.add(clapper);
 
-      const eye = new THREE.Mesh(this.eyeletGeo, this.silverGoldMat);
+      // Delicate crimson velvet ribbon tie on the bell crown
+      const velvetMat = new THREE.MeshPhysicalMaterial({
+        color: '#6e1628',
+        roughness: 0.76,
+        sheen: 0.9,
+        sheenRoughness: 0.45,
+        sheenColor: new THREE.Color('#ffdce4'),
+      });
+      const miniBow = buildSculptedSilkBow(velvetMat, 0.56, false);
+      miniBow.position.set(0, 0.175, 0.02);
+      group.add(miniBow);
+
+      const eye = new THREE.Mesh(this.eyeletGeo, accentMat);
       eye.position.y = 0.205;
       group.add(eye);
     } else if (style === 'snowflake') {
       const crystalMat = new THREE.MeshPhysicalMaterial({
-        color: pal.hex,
+        color: '#e8f3ff',
         emissive: pal.accent,
-        emissiveIntensity: 0.45,
-        metalness: 0.35,
-        roughness: 0.06,
+        emissiveIntensity: 0.16,
+        metalness: 0.22,
+        roughness: 0.08,
+        transmission: 0.42,
+        transparent: true,
+        opacity: 0.88,
         clearcoat: 1.0,
       });
-      const armGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.4, 6);
-      const barbGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.13, 6);
+      const armGeo = new THREE.CylinderGeometry(0.01, 0.01, 0.38, 6);
+      const barbGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.12, 6);
       for (let i = 0; i < 3; i++) {
         const ang = (i * Math.PI) / 3;
         const arm = new THREE.Mesh(armGeo, crystalMat);
@@ -2059,87 +2282,143 @@ export class ChristmasTreeScene {
 
         for (const dir of [-1, 1]) {
           const barb = new THREE.Mesh(barbGeo, crystalMat);
-          barb.position.set(Math.sin(ang) * 0.12 * dir, Math.cos(ang) * 0.12 * dir, 0);
+          barb.position.set(Math.sin(ang) * 0.115 * dir, Math.cos(ang) * 0.115 * dir, 0);
           barb.rotation.z = ang + 0.65;
           group.add(barb);
         }
       }
-      const center = new THREE.Mesh(new THREE.OctahedronGeometry(0.056, 0), accentMat);
+      const center = new THREE.Mesh(new THREE.OctahedronGeometry(0.048, 0), accentMat);
       group.add(center);
     } else if (style === 'lantern') {
-      const topRoof = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.105, 6), this.silverGoldMat);
-      topRoof.position.y = 0.18;
+      // REAL aged cast-bronze hurricane miniature lantern with translucent smoked glass + warm candle flame!
+      const topRoof = new THREE.Mesh(new THREE.ConeGeometry(0.138, 0.095, 6), agedBronzeMat);
+      topRoof.position.y = 0.175;
       group.add(topRoof);
 
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), accentMat);
+      finial.position.y = 0.228;
+      group.add(finial);
+
       const base = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.128, 0.142, 0.044, 6),
-        this.silverGoldMat
+        new THREE.CylinderGeometry(0.122, 0.136, 0.04, 6),
+        agedBronzeMat
       );
-      base.position.y = -0.15;
+      base.position.y = -0.145;
       group.add(base);
 
-      const glassCore = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.106, 0.1, 0.25, 6),
-        new THREE.MeshBasicMaterial({ color: '#ffebbf' })
+      // Translucent smoked glass lantern panes (ZERO solid opaque white plastic block!)
+      const glassPanes = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.102, 0.096, 0.24, 6, 1, true),
+        new THREE.MeshPhysicalMaterial({
+          color: '#fff4df',
+          transparent: true,
+          opacity: 0.24,
+          roughness: 0.12,
+          clearcoat: 1.0,
+          side: THREE.DoubleSide,
+        })
       );
-      group.add(glassCore);
+      group.add(glassPanes);
 
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2;
+      // Real miniature beeswax pillar candle + warm 2200K flickering flame inside
+      const miniCandle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.038, 0.11, 12),
+        new THREE.MeshStandardMaterial({ color: '#e8d8be', roughness: 0.84 })
+      );
+      miniCandle.position.y = -0.072;
+      group.add(miniCandle);
+
+      const miniFlame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.017, 0.056, 8),
+        new THREE.MeshBasicMaterial({ color: '#ffd98a' })
+      );
+      miniFlame.position.y = 0.012;
+      group.add(miniFlame);
+
+      const candleGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.softGlowTex,
+          color: '#ffb44c',
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      candleGlow.position.y = 0.015;
+      candleGlow.scale.set(0.32, 0.32, 1);
+      group.add(candleGlow);
+
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
         const rib = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.009, 0.009, 0.27, 6),
-          this.silverGoldMat
+          new THREE.CylinderGeometry(0.007, 0.007, 0.255, 6),
+          agedBronzeMat
         );
-        rib.position.set(Math.cos(a) * 0.114, 0, Math.sin(a) * 0.114);
+        rib.position.set(Math.cos(a) * 0.108, 0, Math.sin(a) * 0.108);
         group.add(rib);
       }
     } else {
-      const paperMat = new THREE.MeshPhysicalMaterial({
-        color: '#faf4e8',
-        roughness: 0.42,
-        metalness: 0.04,
-        clearcoat: 0.25,
-        emissive: '#383024',
-        emissiveIntensity: 0.16,
+      // Tactile deckle-edge cotton-rag archival stationery letter with delicate silk twine & sculpted crimson wax seal
+      const paperMat = new THREE.MeshStandardMaterial({
+        color: '#ebe0cc',
+        map: this.artisanPack.paperPatterns[1],
+        bumpMap: this.artisanPack.paperBump,
+        bumpScale: 0.016,
+        roughness: 0.9,
+        metalness: 0.0,
       });
-      const env = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.032), paperMat);
+      const env = new THREE.Mesh(createBeveledBoxGeometry(0.3, 0.2, 0.018, 0.005), paperMat);
       group.add(env);
 
-      const ribbonH = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.024, 0.038), accentMat);
+      // Subtle V-flap seam lines on envelope front
+      const seamMat = new THREE.MeshStandardMaterial({ color: '#c4b49a', roughness: 0.92 });
+      const seamL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.004, 0.003), seamMat);
+      seamL.position.set(-0.068, 0.042, 0.01);
+      seamL.rotation.z = -0.56;
+      const seamR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.004, 0.003), seamMat);
+      seamR.position.set(0.068, 0.042, 0.01);
+      seamR.rotation.z = 0.56;
+      group.add(seamL, seamR);
+
+      // Delicate woven gold-silk twine tie
+      const ribbonH = new THREE.Mesh(new THREE.BoxGeometry(0.306, 0.012, 0.022), accentMat);
       group.add(ribbonH);
 
-      const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.052, 0.022, 22), mainMat);
+      // Authentic glossy sculpted crimson sealing wax medallion
+      const waxMat = new THREE.MeshPhysicalMaterial({
+        color: '#7d1528',
+        roughness: 0.34,
+        metalness: 0.04,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.28,
+        bumpMap: this.artisanPack.paperBump,
+        bumpScale: 0.005,
+      });
+      const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.044, 0.014, 22), waxMat);
       seal.rotation.x = Math.PI / 2;
-      seal.position.set(0, 0, 0.022);
+      seal.position.set(0, 0, 0.014);
       group.add(seal);
 
-      const eye = new THREE.Mesh(this.eyeletGeo, this.silverGoldMat);
-      eye.position.y = 0.14;
+      const eye = new THREE.Mesh(this.eyeletGeo, accentMat);
+      eye.position.y = 0.125;
       group.add(eye);
+      group.rotation.z = 0.06;
     }
 
-    // Subtle pearlescent pinpoint glow (no flat wireframe circles around ornaments!)
+    // Whisper-soft candlelight catchlight aura (never bright neon plastic!)
     const aura = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: this.softGlowTex,
-        color: pal.accent,
+        color: '#ffdfae',
         transparent: true,
-        opacity: isPreview ? 0.42 : 0.2,
+        opacity: isPreview ? 0.34 : 0.12,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
     );
-    aura.scale.set(0.68, 0.68, 1);
+    aura.scale.set(0.56, 0.56, 1);
     group.add(aura);
-
-    // Delicate curved golden ornament hook at the top of the suspension thread
-    const hook = new THREE.Mesh(
-      new THREE.TorusGeometry(0.024, 0.005, 8, 16, Math.PI * 1.4),
-      this.silverGoldMat
-    );
-    hook.position.set(0, 0.43, -0.015);
-    hook.rotation.y = Math.PI / 2;
-    group.add(hook);
 
     const hit = new THREE.Mesh(
       new THREE.SphereGeometry(0.28, 10, 10),
@@ -2577,8 +2856,8 @@ export class ChristmasTreeScene {
     this.snowUniforms.uWarmGlow.value.set(t.lightPrimary);
 
     this.ambientLight.color.set(t.ambientLight);
-    // Keep bloom strictly restrained across all 4 themes!
-    this.bloomPass.strength = 0.25 + (theme === 'aurora' ? 0.04 : 0.01);
+    // Keep optical bloom silky and non-glaring across all 4 themes
+    this.bloomPass.strength = 0.34 + (theme === 'aurora' ? 0.04 : 0.0);
     this.treeInnerLights.forEach((pt) => pt.color.set(t.lightPrimary));
   }
 
@@ -2924,6 +3203,7 @@ export class ChristmasTreeScene {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.getElapsedTime();
     this.skyUniforms.uTime.value = elapsed;
+    this.filmicPass.uniforms.uTime.value = elapsed;
 
     if (
       !this.isPointerDown &&
@@ -2988,8 +3268,8 @@ export class ChristmasTreeScene {
     this.starGlowSprite.scale.setScalar(1.85 + Math.sin(elapsed * 1.7) * 0.14);
 
     this.treeInnerLights.forEach((pt, idx) => {
-      const base = [2.4, 1.9, 1.45][idx];
-      pt.intensity = base + Math.sin(elapsed * (2.0 + idx * 0.6) + idx) * 0.16;
+      const base = [2.3, 1.9, 1.45, 0.85][idx] ?? 1.2;
+      pt.intensity = base + Math.sin(elapsed * (2.0 + idx * 0.6) + idx) * 0.14;
     });
 
     if (this.wishWaveTime >= 0) {
