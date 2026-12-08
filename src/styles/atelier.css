@@ -326,11 +326,11 @@ button {
   color: rgba(222, 236, 255, 0.78);
 }
 
-/* ==================== ARCHITECTURAL FOLIO PANELS & CARDS ==================== */
+/* ==================== FLOATING ARCHIVAL MUSEUM FOLIO SHEETS ==================== */
 .folio-whisper-guide {
   position: fixed;
   bottom: 34px;
-  left: calc(50% - 185px);
+  left: calc(50% - 205px);
   transform: translateX(-50%);
   z-index: 40;
   pointer-events: none;
@@ -342,32 +342,351 @@ button {
   white-space: nowrap;
 }
 
-.folio-side-panel,
-.folio-archive-panel {
+/* Floating museum double-hairline folio for Placement Studio (replaces flush edge sidebar!) */
+.atelier-folio-sheet {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  top: 28px;
+  right: 28px;
+  bottom: 28px;
   z-index: 48;
-  width: min(372px, 100vw);
+  width: min(392px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  padding: 24px 26px 0;
-  background: var(--vellum);
-  border-left: 1px solid var(--hairline);
-  backdrop-filter: blur(36px) saturate(130%);
-  overflow-y: auto;
+  padding: 28px 30px 26px;
+  border-radius: 2px;
+  background: linear-gradient(172deg, rgba(8, 17, 33, 0.8) 0%, rgba(4, 10, 21, 0.9) 100%);
+  border: 1px solid rgba(232, 242, 255, 0.22);
+  backdrop-filter: blur(38px) saturate(135%);
+  box-shadow: 0 32px 84px rgba(1, 5, 16, 0.72);
   user-select: text;
-}
-
-.folio-side-panel {
   animation: slideInRight 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.atelier-folio-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(232, 242, 255, 0.08);
+  pointer-events: none;
+}
+
+.ritual-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.ritual-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--mist-faint);
+  transition: color 0.22s ease;
+}
+
+.ritual-step em {
+  font-family: var(--font-en);
+  font-style: italic;
+  font-size: 13px;
+}
+
+.ritual-step.active,
+.ritual-step:hover {
+  color: #ffffff;
+}
+
+.ritual-line {
+  width: 28px;
+  height: 1px;
+  background: rgba(226, 238, 255, 0.2);
+}
+
+.ritual-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.ritual-body::-webkit-scrollbar {
+  width: 2px;
+}
+
+.ritual-body::-webkit-scrollbar-thumb {
+  background: rgba(226, 238, 255, 0.2);
+}
+
+.craft-hero-emblem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 76px;
+  margin: 2px 0 -4px;
+}
+
+.craft-emblem-aura {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.folio-pine-divider {
+  display: block;
+  width: 100%;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* Unboxed Floating Keepsake Selection (Soft aura + fine underline — ZERO boxy square borders!) */
+.keepsake-gallery {
+  display: grid;
+  gap: 8px 4px;
+}
+
+.keepsake-gallery.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.keepsake-gallery.cols-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.keepsake-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px 12px;
+  opacity: 0.6;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.keepsake-choice:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.keepsake-choice.selected {
+  opacity: 1;
+}
+
+.keepsake-choice.selected::after {
+  content: '';
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  bottom: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(240, 247, 255, 0.85), transparent);
+}
+
+.keepsake-choice.selected::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(224, 240, 255, 0.16) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.keepsake-choice span {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ivory-soft);
+}
+
+/* Jewelled Glass Pigment Beads */
+.jewel-bead {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.jewel-bead:hover {
+  transform: scale(1.18);
+}
+
+.jewel-bead.selected {
+  transform: scale(1.24);
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 3px rgba(232, 244, 255, 0.24), 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+/* Step 2: Fine Archival Stationery Writing Surface */
+.write-stationery {
+  gap: 16px;
+}
+
+.stationery-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stationery-title-input {
+  width: 100%;
+  text-align: center;
+  padding: 6px 4px;
+  background: transparent;
+  border: none;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--ivory);
+  outline: none;
+}
+
+.stationery-title-input::placeholder {
+  color: var(--mist-faint);
+}
+
+.stationery-prose-input {
+  width: 100%;
+  flex: 1;
+  min-height: 145px;
+  padding: 10px 4px;
+  background: transparent;
+  border: none;
+  resize: none;
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  line-height: 2.0;
+  letter-spacing: 0.04em;
+  color: rgba(246, 249, 255, 0.94);
+  outline: none;
+}
+
+.stationery-prose-input::placeholder {
+  color: rgba(196, 214, 238, 0.38);
+}
+
+.stationery-signature-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--mist);
+}
+
+.stationery-signature-row span {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.folio-ink-input.signature-input {
+  width: 176px;
+  text-align: right;
+}
+
+.folio-seal-words.single-line {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* Bespoke Crimson Wax-Seal Toggle Button (ZERO default OS checkbox!) */
+.wax-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--hairline-faint);
+  background: rgba(226, 238, 255, 0.02);
+  transition: border-color 0.22s ease, background 0.22s ease;
+}
+
+.wax-toggle-btn:hover {
+  border-color: var(--hairline);
+}
+
+.wax-toggle-btn.sealed {
+  border-color: rgba(196, 76, 98, 0.45);
+  background: rgba(145, 30, 52, 0.14);
+}
+
+.wax-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wax-toggle-text strong {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--ivory);
+}
+
+.wax-toggle-text small {
+  font-size: 11px;
+  color: var(--mist);
+}
+
+.ritual-footer {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.ritual-footer.split-footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.folio-plate-btn.grow {
+  flex: 1;
+}
+
 .folio-archive-panel {
+  position: fixed;
+  top: 28px;
+  right: 28px;
+  bottom: 28px;
   z-index: 55;
-  transform: translateX(100%);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  width: min(388px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  padding: 28px 28px 0;
+  border-radius: 2px;
+  background: linear-gradient(172deg, rgba(8, 17, 33, 0.84) 0%, rgba(4, 10, 21, 0.92) 100%);
+  border: 1px solid rgba(232, 242, 255, 0.22);
+  backdrop-filter: blur(38px) saturate(135%);
+  box-shadow: 0 32px 84px rgba(1, 5, 16, 0.72);
+  transform: translateX(calc(100% + 40px));
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: text;
+}
+
+.folio-archive-panel::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(232, 242, 255, 0.08);
+  pointer-events: none;
 }
 
 .folio-archive-panel.open {
@@ -1206,21 +1525,15 @@ button {
     left: 18px;
   }
 
-  .folio-side-panel {
+  .atelier-folio-sheet,
+  .folio-archive-panel {
     top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100vw;
-    max-height: 58dvh;
-    border-left: none;
-    border-top: 1px solid var(--hairline);
-    padding: 20px 20px 0;
-  }
-
-  .folio-sticky-bar {
-    margin: auto -20px 0;
-    padding: 14px 20px 20px;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-height: 66dvh;
+    padding: 22px 20px 20px;
   }
 
   .folio-whisper-guide {
