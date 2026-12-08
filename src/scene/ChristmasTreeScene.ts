@@ -2389,20 +2389,20 @@ export class ChristmasTreeScene {
   public focusCameraForPlacement(placement: 'ornament' | 'box', angle: number, heightRatio = 0.52): void {
     const radial = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
     const isMobile = this.container.clientWidth < 768;
-    // Offset camera target slightly right so the tree frames cleanly in the left/center beside the right studio sheet!
-    const tangent = new THREE.Vector3(-Math.sin(angle), 0, Math.cos(angle));
-    const rightBias = isMobile ? 0 : 1.05;
+    // Screen-right unit vector (U x radial): shifting camera target along +rightVec frames the tree cleanly on the left-center!
+    const rightVec = new THREE.Vector3(Math.sin(angle), 0, -Math.cos(angle));
+    const rightBias = isMobile ? 0 : placement === 'ornament' ? 1.78 : 1.48;
 
     if (placement === 'ornament') {
-      const targetY = TREE_BASE_Y + heightRatio * TREE_HEIGHT;
-      const endTarget = new THREE.Vector3(0, THREE.MathUtils.clamp(targetY, 2.3, 4.6), 0).addScaledVector(
-        tangent,
+      const targetY = TREE_BASE_Y + heightRatio * TREE_HEIGHT - 0.82;
+      const endTarget = new THREE.Vector3(0, THREE.MathUtils.clamp(targetY, 2.25, 3.25), 0).addScaledVector(
+        rightVec,
         rightBias
       );
       const endPos = endTarget
         .clone()
-        .addScaledVector(radial, isMobile ? 12.5 : 10.6)
-        .add(new THREE.Vector3(0, 0.75, 0));
+        .addScaledVector(radial, isMobile ? 14.4 : 13.6)
+        .add(new THREE.Vector3(0, 0.72, 0));
       this.camTransition = {
         active: true,
         startPos: this.camera.position.clone(),
@@ -2413,11 +2413,11 @@ export class ChristmasTreeScene {
         duration: 0.75,
       };
     } else {
-      const endTarget = new THREE.Vector3(0, 1.35, 0).addScaledVector(tangent, rightBias);
+      const endTarget = new THREE.Vector3(0, 0.85, 0).addScaledVector(rightVec, rightBias);
       const endPos = endTarget
         .clone()
-        .addScaledVector(radial, isMobile ? 10.2 : 8.6)
-        .add(new THREE.Vector3(0, 3.1, 0));
+        .addScaledVector(radial, isMobile ? 11.4 : 10.2)
+        .add(new THREE.Vector3(0, 3.15, 0));
       this.camTransition = {
         active: true,
         startPos: this.camera.position.clone(),
@@ -2428,6 +2428,30 @@ export class ChristmasTreeScene {
         duration: 0.75,
       };
     }
+    this.controls.autoRotate = false;
+  }
+
+  public focusCameraForArchive(): void {
+    const isMobile = this.container.clientWidth < 768;
+    if (isMobile) return;
+    const radial = new THREE.Vector3(this.camera.position.x, 0, this.camera.position.z);
+    if (radial.lengthSq() < 0.01) radial.set(0, 0, 1);
+    radial.normalize();
+    const rightVec = new THREE.Vector3(radial.z, 0, -radial.x);
+    const endTarget = new THREE.Vector3(0, 3.25, 0).addScaledVector(rightVec, 1.95);
+    const endPos = endTarget
+      .clone()
+      .addScaledVector(radial, 14.6)
+      .add(new THREE.Vector3(0, 1.05, 0));
+    this.camTransition = {
+      active: true,
+      startPos: this.camera.position.clone(),
+      endPos,
+      startTarget: this.controls.target.clone(),
+      endTarget,
+      progress: 0,
+      duration: 0.78,
+    };
     this.controls.autoRotate = false;
   }
 
@@ -2576,9 +2600,17 @@ export class ChristmasTreeScene {
     if (radialDir.lengthSq() < 0.001) radialDir.set(0, 0, 1);
     radialDir.normalize();
 
-    const dist = entry.gift.placement === 'box' ? 4.4 : 4.1;
+    const isMobile = this.container.clientWidth < 768;
+    const rightVec = new THREE.Vector3(radialDir.z, 0, -radialDir.x);
+    const rightBias = isMobile ? 0 : entry.gift.placement === 'box' ? 0.96 : 0.88;
+
+    const dist = entry.gift.placement === 'box' ? 4.5 : 4.25;
     const heightOffset = entry.gift.placement === 'box' ? 1.55 : 0.42;
-    const endPos = worldPos
+    const endTarget = worldPos
+      .clone()
+      .add(new THREE.Vector3(0, entry.gift.placement === 'box' ? 0.24 : 0, 0))
+      .addScaledVector(rightVec, rightBias);
+    const endPos = endTarget
       .clone()
       .addScaledVector(radialDir, dist)
       .add(new THREE.Vector3(0, heightOffset, 0));
@@ -2588,7 +2620,7 @@ export class ChristmasTreeScene {
       startPos: this.camera.position.clone(),
       endPos,
       startTarget: this.controls.target.clone(),
-      endTarget: worldPos.clone().add(new THREE.Vector3(0, entry.gift.placement === 'box' ? 0.26 : 0, 0)),
+      endTarget,
       progress: 0,
       duration: 0.95,
     };

@@ -28,29 +28,6 @@ function getChristmasRemaining(): { unlocked: boolean; label: string } {
   return { unlocked: false, label: `距圣诞夜解封尚余 ${days} 日 ${hours} 时` };
 }
 
-/** Delicate hand-engraved botanical pine & celestial arch crowning the opened winter letter */
-const LetterBotanicalArch: React.FC = () => (
-  <svg className="letter-arch-svg" viewBox="0 0 320 44" fill="none" aria-hidden="true">
-    <path
-      d="M16 36C68 12 118 6 160 6C202 6 252 12 304 36"
-      stroke="rgba(226, 238, 255, 0.2)"
-      strokeWidth="0.8"
-    />
-    {/* Fine left & right pine needle strokes along arch */}
-    <g stroke="rgba(226, 238, 255, 0.34)" strokeWidth="0.75" strokeLinecap="round">
-      <path d="M52 24L44 17M64 20L58 13M78 16L74 9M58 24L52 31M72 19L68 26" />
-      <path d="M268 24L276 17M256 20L262 13M242 16L246 9M262 24L268 31M248 19L252 26" />
-    </g>
-    {/* Polar 4-point star at crown of arch */}
-    <path
-      d="M160 1L161.4 4.6L165 6L161.4 7.4L160 11L158.6 7.4L155 6L158.6 4.6L160 1Z"
-      fill="rgba(240, 246, 255, 0.72)"
-    />
-    <circle cx="132" cy="8.5" r="1" fill="rgba(226, 238, 255, 0.45)" />
-    <circle cx="188" cy="8.5" r="1" fill="rgba(226, 238, 255, 0.45)" />
-  </svg>
-);
-
 export const GiftInspectModal: React.FC<GiftInspectModalProps> = ({
   gift,
   sparkled,
@@ -112,48 +89,51 @@ export const GiftInspectModal: React.FC<GiftInspectModalProps> = ({
   const displayReactions = (gift.reactions ?? 1) + (sparkled ? 1 : 0);
 
   return (
-    <div className="letter-stage-backdrop" onClick={onClose} role="dialog" aria-modal="true">
-      <article className="folio-card letter-folio" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="folio-close-icon abs" onClick={onClose} aria-label="关闭">
-          <X size={15} strokeWidth={1.2} />
-        </button>
+    /* COMPLETELY BOXLESS NIGHT-MIST READING VEIL — Poem floats right beside the zoomed 3D gift! */
+    <div className="mist-overlay-clickzone" onClick={onClose} role="dialog" aria-modal="true">
+      <button
+        type="button"
+        className="floating-exit-glyph"
+        onClick={onClose}
+        aria-label="关闭"
+      >
+        <X size={18} strokeWidth={1.2} />
+      </button>
 
-        <LetterBotanicalArch />
-
-        <div className="letter-medallion">
+      <article className="mist-reading-column" onClick={(e) => e.stopPropagation()}>
+        <div className="mist-reading-emblem">
           {gift.placement === 'ornament' ? (
             <OrnamentArtwork
               style={gift.ornamentStyle ?? 'bauble'}
               colorKey={gift.colorKey}
-              size={66}
+              size={64}
             />
           ) : (
             <GiftItemArtwork
               item={gift.giftItem ?? 'mulled-wine'}
               colorKey={gift.colorKey}
-              size={72}
+              size={70}
             />
           )}
         </div>
 
-        <p className="folio-latin center">{kindLabel}</p>
-        <h2 className="letter-title">{gift.title}</h2>
-        <p className="letter-colophon">
-          {gift.sender} <span>·</span> {dateText}
+        <p className="mist-kicker">
+          {kindLabel} · {dateText}
         </p>
+        <h2 className="mist-reading-title">{gift.title}</h2>
 
-        <div className="folio-hairline-divider" />
+        <span className="mist-short-rule" />
 
         {isLocked ? (
-          <div className="letter-locked">
-            <div className="wax-emblem">
+          <div className="mist-locked-block">
+            <div className="wax-emblem left">
               <Lock size={15} strokeWidth={1.3} />
             </div>
             <p className="locked-line">火漆封存 · {xmas.label}</p>
-            <form className="unlock-inline-form" onSubmit={handlePassSubmit}>
+            <form className="unlock-inline-form left" onSubmit={handlePassSubmit}>
               <input
                 type="password"
-                className="folio-ink-input center"
+                className="mist-signature-input left"
                 placeholder="主人暗号（2026）"
                 value={passcode}
                 onChange={(e) => {
@@ -161,33 +141,30 @@ export const GiftInspectModal: React.FC<GiftInspectModalProps> = ({
                   setPassError(false);
                 }}
               />
-              <button type="submit" className="folio-text-action">
+              <button type="submit" className="folio-text-action emphasis">
                 <Unlock size={13} strokeWidth={1.3} />
                 <span>启封</span>
               </button>
             </form>
-            {passError && <p className="folio-error center">暗号有误</p>}
+            {passError && <p className="folio-error">暗号有误</p>}
           </div>
         ) : (
-          <div className="letter-prose-wrap">
-            <p className="letter-prose">{gift.message}</p>
+          <>
+            <p className="mist-reading-prose">{gift.message}</p>
             {gift.placement === 'box' && (
-              <p className="letter-keepsake-note">
-                藏礼 · {getGiftItemSpec(gift.giftItem).name} —{' '}
+              <p className="mist-keepsake-caption">
+                盒内藏礼 · {getGiftItemSpec(gift.giftItem).name} —{' '}
                 {getGiftItemSpec(gift.giftItem).vibe}
               </p>
             )}
-            {gift.wishTag && (
-              <div className="letter-wax-stamp" aria-label={gift.wishTag}>
-                <span>{gift.wishTag}</span>
-              </div>
-            )}
-          </div>
+            <div className="mist-reading-signoff">
+              <span className="mist-sender-name">—— {gift.sender}</span>
+              {gift.wishTag && <em className="mist-crimson-seal">{gift.wishTag}</em>}
+            </div>
+          </>
         )}
 
-        <div className="folio-hairline-divider" />
-
-        <div className="folio-action-strip">
+        <div className="mist-reading-actions">
           <button
             type="button"
             className={`folio-text-action ${sparkled ? 'active' : ''}`}

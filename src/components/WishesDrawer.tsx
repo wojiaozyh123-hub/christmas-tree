@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Lock, RefreshCw, Shuffle, X } from 'lucide-react';
+import { ArrowRight, Lock, RefreshCw, Shuffle, X } from 'lucide-react';
 import { getGiftItemSpec, getOrnamentSpec } from '../data/catalog';
 import type { TreeGift } from '../types';
 import { GiftItemArtwork, OrnamentArtwork } from './GiftArtwork';
@@ -36,20 +36,20 @@ export const WishesDrawer: React.FC<WishesDrawerProps> = ({
   const ornamentCount = gifts.filter((g) => g.placement === 'ornament').length;
   const boxCount = gifts.filter((g) => g.placement === 'box').length;
 
+  if (!open) return null;
+
   return (
-    <>
-      <div
-        className={`folio-scrim ${open ? 'open' : ''}`}
-        onClick={onClose}
-        aria-hidden={!open}
-      />
-      <aside className={`folio-archive-panel ${open ? 'open' : ''}`} aria-label="冬夜来信集">
-        <div className="folio-panel-head">
+    /* COMPLETELY BORDERLESS NIGHT-MIST ARCHIVE INDEX (ZERO DRAWER BOX!) */
+    <div className="mist-overlay-clickzone" onClick={onClose} role="dialog" aria-label="冬夜来信集">
+      <button type="button" className="floating-exit-glyph" onClick={onClose} aria-label="关闭">
+        <X size={18} strokeWidth={1.2} />
+      </button>
+
+      <aside className="mist-archive-column" onClick={(e) => e.stopPropagation()}>
+        <div className="mist-archive-head">
           <div>
-            <p className="folio-latin">
-              WINTER ARCHIVE {syncedLive ? '· LIVE' : ''}
-            </p>
-            <h2 className="folio-heading">冬夜来信与藏礼</h2>
+            <p className="mist-kicker">WINTER ARCHIVE {syncedLive ? '· LIVE' : ''}</p>
+            <h2 className="mist-reading-title small">冬夜来信与藏礼</h2>
           </div>
           <div className="archive-head-tools">
             <button
@@ -61,48 +61,45 @@ export const WishesDrawer: React.FC<WishesDrawerProps> = ({
               }}
               title="随机拆阅一封"
             >
-              <Shuffle size={14} strokeWidth={1.3} />
+              <Shuffle size={14} strokeWidth={1.25} />
             </button>
             <button
               type="button"
               className="folio-close-icon"
               onClick={onRefresh}
               disabled={syncing}
-              title="刷新公开来信"
+              title="同步公开来信"
             >
-              <RefreshCw size={14} strokeWidth={1.3} className={syncing ? 'spin' : ''} />
-            </button>
-            <button type="button" className="folio-close-icon" onClick={onClose} aria-label="关闭">
-              <X size={16} strokeWidth={1.3} />
+              <RefreshCw size={14} strokeWidth={1.25} className={syncing ? 'spin' : ''} />
             </button>
           </div>
         </div>
 
-        <div className="folio-tab-bar cols-3">
+        <div className="bare-filter-row">
           <button
             type="button"
-            className={`folio-tab-item ${filter === 'all' ? 'active' : ''}`}
+            className={`folio-seal-word ${filter === 'all' ? 'selected' : ''}`}
             onClick={() => setFilter('all')}
           >
             全部 {gifts.length}
           </button>
           <button
             type="button"
-            className={`folio-tab-item ${filter === 'ornament' ? 'active' : ''}`}
+            className={`folio-seal-word ${filter === 'ornament' ? 'selected' : ''}`}
             onClick={() => setFilter('ornament')}
           >
             树梢 {ornamentCount}
           </button>
           <button
             type="button"
-            className={`folio-tab-item ${filter === 'box' ? 'active' : ''}`}
+            className={`folio-seal-word ${filter === 'box' ? 'selected' : ''}`}
             onClick={() => setFilter('box')}
           >
             树下 {boxCount}
           </button>
         </div>
 
-        <div className="archive-list">
+        <div className="mist-archive-list">
           {filtered.map((gift) => {
             const subLabel =
               gift.placement === 'ornament'
@@ -112,7 +109,7 @@ export const WishesDrawer: React.FC<WishesDrawerProps> = ({
               <button
                 key={gift.id}
                 type="button"
-                className="archive-item"
+                className="mist-archive-row"
                 onClick={() => {
                   onClose();
                   onSelectGift(gift);
@@ -123,13 +120,13 @@ export const WishesDrawer: React.FC<WishesDrawerProps> = ({
                     <OrnamentArtwork
                       style={gift.ornamentStyle ?? 'bauble'}
                       colorKey={gift.colorKey}
-                      size={38}
+                      size={36}
                     />
                   ) : (
                     <GiftItemArtwork
                       item={gift.giftItem ?? 'mulled-wine'}
                       colorKey={gift.colorKey}
-                      size={40}
+                      size={38}
                     />
                   )}
                 </div>
@@ -151,19 +148,20 @@ export const WishesDrawer: React.FC<WishesDrawerProps> = ({
           })}
         </div>
 
-        <div className="archive-foot">
+        <div className="mist-archive-foot">
           <button
             type="button"
-            className="folio-plate-btn primary full"
+            className="poetic-proceed-btn"
             onClick={() => {
               onClose();
               onOpenCreator();
             }}
           >
-            挂 上 一 份 新 礼
+            <span>挂 上 一 份 新 礼</span>
+            <ArrowRight size={14} strokeWidth={1.2} />
           </button>
         </div>
       </aside>
-    </>
+    </div>
   );
 };

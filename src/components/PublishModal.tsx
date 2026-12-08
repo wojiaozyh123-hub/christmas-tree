@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Camera, Check, ExternalLink, Link2, RefreshCw, X } from 'lucide-react';
+import { ArrowRight, Camera, Check, ExternalLink, Link2, RefreshCw, X } from 'lucide-react';
 import { SITE_CONFIG } from '../config';
 import { buildGiftParcelUrl, buildGitHubPublishUrl } from '../services/githubStorage';
 import type { TreeGift } from '../types';
@@ -37,13 +37,14 @@ export const PublishModal: React.FC<PublishModalProps> = ({
   };
 
   return (
-    <div className="folio-backdrop" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="folio-card publish-folio" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="folio-close-icon abs" onClick={onClose} aria-label="关闭">
-          <X size={16} strokeWidth={1.3} />
-        </button>
+    /* BOXLESS NIGHT-MIST VEIL BESIDE THE NEWLY PLACED 3D GIFT */
+    <div className="mist-overlay-clickzone" onClick={onClose} role="dialog" aria-modal="true">
+      <button type="button" className="floating-exit-glyph" onClick={onClose} aria-label="关闭">
+        <X size={18} strokeWidth={1.2} />
+      </button>
 
-        <div className="letter-medallion compact">
+      <div className="mist-reading-column" onClick={(e) => e.stopPropagation()}>
+        <div className="mist-reading-emblem">
           {gift.placement === 'ornament' ? (
             <OrnamentArtwork
               style={gift.ornamentStyle ?? 'bauble'}
@@ -59,30 +60,32 @@ export const PublishModal: React.FC<PublishModalProps> = ({
           )}
         </div>
 
-        <p className="folio-latin center">PLACED IN WINTER LIGHT</p>
-        <h2 className="letter-title">心意已落于树间</h2>
-        <p className="publish-sub">
-          选择以下任一方式，使 {SITE_CONFIG.ownerName} 与所有来客长久见此礼
+        <p className="mist-kicker">PLACED IN WINTER LIGHT</p>
+        <h2 className="mist-reading-title">心意已落于树间</h2>
+        <p className="mist-sub-note">
+          择一方式，让 {SITE_CONFIG.ownerName} 与所有来客长久见此礼
         </p>
 
-        <div className="publish-folio-rows">
-          <div className="publish-folio-row">
-            <span className="folio-label">方式一 · 全站公开永久存留</span>
-            <p>前往已填妥的 GitHub 公开信笺，轻点提交即可永久点亮在公开圣诞树上。</p>
+        <span className="mist-short-rule" />
+
+        <div className="mist-publish-list">
+          <div className="mist-publish-choice">
             <a
-              className="folio-plate-btn primary full"
+              className="poetic-proceed-btn"
               href={githubUrl}
               target="_blank"
               rel="noreferrer"
               onClick={() => setOpenedGithub(true)}
             >
-              <ExternalLink size={14} strokeWidth={1.3} />
-              <span>前往 GitHub 一键上树</span>
+              <ExternalLink size={14} strokeWidth={1.25} />
+              <span>前往 GitHub 永久公开上树</span>
+              <ArrowRight size={14} strokeWidth={1.2} />
             </a>
+            <small>打开已填妥的公开信笺，轻点提交即刻全站可见</small>
             {openedGithub && (
               <button
                 type="button"
-                className="folio-text-action center-mt"
+                className="folio-text-action emphasis"
                 onClick={() => {
                   onRefreshPublic();
                   onClose();
@@ -94,19 +97,16 @@ export const PublishModal: React.FC<PublishModalProps> = ({
             )}
           </div>
 
-          <div className="folio-hairline-divider" />
-
-          <div className="publish-folio-row">
-            <span className="folio-label">方式二 · 无需账号直递主人</span>
-            <p>复制加密礼盒链接发给 {SITE_CONFIG.ownerName}，开启即见此礼飞落枝头。</p>
-            <button type="button" className="folio-plate-btn full" onClick={handleCopyParcel}>
-              {copiedParcel ? <Check size={14} strokeWidth={1.3} /> : <Link2 size={14} strokeWidth={1.3} />}
-              <span>{copiedParcel ? '已复制专属递送链接' : '复制专属递送链接'}</span>
+          <div className="mist-publish-choice">
+            <button type="button" className="poetic-proceed-btn subtle" onClick={handleCopyParcel}>
+              {copiedParcel ? <Check size={14} strokeWidth={1.25} /> : <Link2 size={14} strokeWidth={1.25} />}
+              <span>{copiedParcel ? '已复制专属递送链接' : '免账号 · 复制专属递送链接'}</span>
             </button>
+            <small>直接发给 {SITE_CONFIG.ownerName}，点开即见此礼飞落树梢</small>
           </div>
         </div>
 
-        <div className="folio-action-strip mt">
+        <div className="mist-reading-actions">
           <button
             type="button"
             className="folio-text-action"
@@ -116,7 +116,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({
             }}
           >
             <Camera size={13} strokeWidth={1.3} />
-            <span>留影明信片</span>
+            <span>留影印片</span>
           </button>
           <span className="strip-sep" />
           <button type="button" className="folio-text-action" onClick={onClose}>

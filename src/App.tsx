@@ -232,6 +232,7 @@ export const App: React.FC = () => {
           sceneRef.current?.resetCamera();
         } else if (drawerOpen) {
           setDrawerOpen(false);
+          sceneRef.current?.resetCamera();
         } else if (snapshotUrl) {
           setSnapshotUrl(null);
         } else if (themeOpen) {
@@ -475,7 +476,10 @@ export const App: React.FC = () => {
           <button
             type="button"
             className="rail-glyph"
-            onClick={() => setDrawerOpen(true)}
+            onClick={() => {
+              setDrawerOpen(true);
+              sceneRef.current?.focusCameraForArchive();
+            }}
             aria-label="浏览全部来信与藏礼"
           >
             <GlyphArchive size={19} />
@@ -588,7 +592,10 @@ export const App: React.FC = () => {
         }}
         onRandomGift={handleRandomUnwrap}
         onOpenCreator={() => openPlacementStudio('ornament')}
-        onClose={() => setDrawerOpen(false)}
+        onClose={() => {
+          setDrawerOpen(false);
+          sceneRef.current?.resetCamera();
+        }}
       />
 
       {/* Archival Polaroid Print Folio */}

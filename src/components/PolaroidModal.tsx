@@ -37,7 +37,6 @@ export const PolaroidModal: React.FC<PolaroidModalProps> = ({
       canvas.height = H;
       const ctx = canvas.getContext('2d')!;
 
-      // Museum cotton archival print paper
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
       bgGrad.addColorStop(0, '#f9f6f0');
       bgGrad.addColorStop(1, '#efeae0');
@@ -76,8 +75,8 @@ export const PolaroidModal: React.FC<PolaroidModalProps> = ({
       ctx.font = '500 30px "Noto Serif SC", "Cormorant Garamond", serif';
       ctx.fillText(caption.slice(0, 34), W / 2, padTop + photoH + 98);
 
-      ctx.fillStyle = '#7c766c';
-      ctx.font = '400 17px "Cormorant Garamond", Georgia, serif';
+      ctx.fillStyle = '#5f5a52';
+      ctx.font = '500 18px "Cormorant Garamond", Georgia, serif';
       const now = new Date();
       const stamp = `NOEL  ·  ${now.getFullYear()}.${String(now.getMonth() + 1).padStart(
         2,
@@ -104,44 +103,38 @@ export const PolaroidModal: React.FC<PolaroidModalProps> = ({
   };
 
   return (
-    <div className="folio-backdrop" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="folio-card polaroid-folio" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="folio-close-icon abs" onClick={onClose} aria-label="关闭">
-          <X size={16} strokeWidth={1.3} />
-        </button>
+    /* FLOATING PHYSICAL ARCHIVAL PHOTOGRAPH DIRECTLY IN THE NIGHT AIR — ZERO MODAL BOX AROUND IT! */
+    <div className="polaroid-air-stage" onClick={onClose} role="dialog" aria-modal="true">
+      <button type="button" className="floating-exit-glyph" onClick={onClose} aria-label="关闭">
+        <X size={18} strokeWidth={1.2} />
+      </button>
 
-        <p className="folio-latin center">ARCHIVAL PRINT</p>
-        <h2 className="letter-title">冬夜留影印片</h2>
+      <canvas ref={canvasRef} style={{ display: 'none' }} />
 
-        <canvas ref={canvasRef} style={{ display: 'none' }} />
-
-        <div className="polaroid-stage">
-          {composedUrl ? (
-            <img src={composedUrl} alt="冬夜留影印片" className="polaroid-print" />
-          ) : (
-            <div className="polaroid-loading">显影中...</div>
-          )}
-        </div>
+      <div className="polaroid-air-wrap" onClick={(e) => e.stopPropagation()}>
+        {composedUrl ? (
+          <img src={composedUrl} alt="冬夜留影印片" className="polaroid-air-photo" />
+        ) : (
+          <div className="polaroid-loading">显影中...</div>
+        )}
 
         <input
-          className="folio-ink-input center"
+          className="mist-title-input center-caption"
           maxLength={34}
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
           placeholder="印片题字"
         />
 
-        <div className="folio-action-strip mt">
-          <button
-            type="button"
-            className="folio-plate-btn primary"
-            onClick={handleDownload}
-            disabled={!composedUrl}
-          >
-            <Download size={14} strokeWidth={1.3} />
-            <span>珍藏高清印片</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          className="poetic-proceed-btn"
+          onClick={handleDownload}
+          disabled={!composedUrl}
+        >
+          <Download size={14} strokeWidth={1.25} />
+          <span>珍 藏 高 清 印 片</span>
+        </button>
       </div>
     </div>
   );
